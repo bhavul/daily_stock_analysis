@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-格式化工具模块
+Formatting Utility Module
 ===================================
 
-提供各种内容格式化工具函数，用于将通用格式转换为平台特定格式。
+Provides various content formatting utility functions for converting
+generic formats to platform-specific formats.
 """
 
 import re
@@ -14,7 +15,7 @@ from typing import List, Callable
 import markdown2
 
 
-TRUNCATION_SUFFIX = "\n\n...(本段内容过长已截断)"
+TRUNCATION_SUFFIX = "\n\n...(content too long, truncated)"
 MIN_MAX_WORDS = 10
 
 # Unicode code point ranges for emoji (symbols that count as 2 for effective length).
@@ -31,13 +32,13 @@ _EMOJI_RANGES = [
 
 
 def _is_emoji(c: str) -> bool:
-    """判断字符是否为 emoji
-    
+    """Check whether a character is an emoji
+
     Args:
-        c: 字符
-        
+        c: Character
+
     Returns:
-        True 如果字符为 emoji，False 否则
+        True if the character is an emoji, False otherwise
     """
     if len(c) != 1:
         return False
@@ -47,14 +48,14 @@ def _is_emoji(c: str) -> bool:
 
 def _effective_len(s: str, emoji_len: int = 2) -> int:
     """
-    计算字符串的有效长度
-    
+    Calculate the effective length of a string
+
     Args:
-        s: 字符串
-        emoji_len: 每个 emoji 的长度，默认为 2
-        
+        s: String
+        emoji_len: Length of each emoji, default 2
+
     Returns:
-        s 的有效长度
+        Effective length of s
     """
     n = len(s)
     n += sum(emoji_len - 1 for c in s if _is_emoji(c))
@@ -63,15 +64,15 @@ def _effective_len(s: str, emoji_len: int = 2) -> int:
 
 def _slice_at_effective_len(s: str, effective_len: int, emoji_len: int = 2) -> tuple[str, str]:
     """
-    按有效长度分割字符串
-    
+    Split a string at an effective length boundary
+
     Args:
-        s: 字符串
-        effective_len: 有效长度
-        emoji_len: 每个 emoji 的长度，默认为 2
-        
+        s: String
+        effective_len: Effective length to split at
+        emoji_len: Length of each emoji, default 2
+
     Returns:
-        分割后的前、后部分字符串
+        Tuple of (before, after) the split point
     """
     if _effective_len(s, emoji_len) <= effective_len:
         return s, ""
@@ -214,41 +215,41 @@ def markdown_to_html_document(markdown_text: str) -> str:
 
 def format_feishu_markdown(content: str) -> str:
     """
-    将通用 Markdown 转换为飞书 lark_md 更友好的格式
-    
-    转换规则：
-    - 飞书不支持 Markdown 标题（# / ## / ###），用加粗代替
-    - 引用块使用前缀替代
-    - 分隔线统一为细线
-    - 表格转换为条目列表
-    
+    Convert generic Markdown to Feishu lark_md friendly format
+
+    Conversion rules:
+    - Feishu doesn't support Markdown headings (# / ## / ###), use bold instead
+    - Block quotes use prefix replacement
+    - Horizontal rules unified to thin lines
+    - Tables converted to item lists
+
     Args:
-        content: 原始 Markdown 内容
-        
+        content: Original Markdown content
+
     Returns:
-        转换后的飞书 Markdown 格式内容
-        
+        Converted Feishu Markdown format content
+
     Example:
-        >>> markdown = "# 标题\\n> 引用\\n| 列1 | 列2 |"
+        >>> markdown = "# Title\\n> Quote\\n| Col1 | Col2 |"
         >>> formatted = format_feishu_markdown(markdown)
         >>> print(formatted)
-        **标题**
-        💬 引用
-        • 列1：值1 | 列2：值2
+        **Title**
+        Quote
+        Col1: Val1 | Col2: Val2
     """
     def _flush_table_rows(buffer: List[str], output: List[str]) -> None:
-        """将表格缓冲区中的行转换为飞书格式"""
+        """Convert table buffer rows to Feishu format"""
         if not buffer:
             return
 
         def _parse_row(row: str) -> List[str]:
-            """解析表格行，提取单元格"""
+            """Parse table row, extract cells"""
             cells = [c.strip() for c in row.strip().strip('|').split('|')]
             return [c for c in cells if c]
 
         rows = []
         for raw in buffer:
-            # 跳过分隔行（如 |---|---|）
+            # Skip separator rows (e.g. |---|---|)
             if re.match(r'^\s*\|?\s*[:-]+\s*(\|\s*[:-]+\s*)+\|?\s*$', raw):
                 continue
             parsed = _parse_row(raw)
@@ -263,9 +264,9 @@ def format_feishu_markdown(content: str) -> str:
         for row in data_rows:
             pairs = []
             for idx, cell in enumerate(row):
-                key = header[idx] if idx < len(header) else f"列{idx + 1}"
-                pairs.append(f"{key}：{cell}")
-            output.append(f"• {' | '.join(pairs)}")
+                key = header[idx] if idx < len(header) else f"Col{idx + 1}"
+                pairs.append(f"{key}: {cell}")
+            output.append(f"* {' | '.join(pairs)}")
 
     lines = []
     table_buffer: List[str] = []
@@ -273,34 +274,34 @@ def format_feishu_markdown(content: str) -> str:
     for raw_line in content.splitlines():
         line = raw_line.rstrip()
 
-        # 处理表格行
+        # Handle table rows
         if line.strip().startswith('|'):
             table_buffer.append(line)
             continue
 
-        # 刷新表格缓冲区
+        # Flush table buffer
         if table_buffer:
             _flush_table_rows(table_buffer, lines)
             table_buffer = []
 
-        # 转换标题（# ## ### 等）
+        # Convert headings (# ## ### etc.)
         if re.match(r'^#{1,6}\s+', line):
             title = re.sub(r'^#{1,6}\s+', '', line).strip()
             line = f"**{title}**" if title else ""
-        # 转换引用块
+        # Convert block quotes
         elif line.startswith('> '):
             quote = line[2:].strip()
-            line = f"💬 {quote}" if quote else ""
-        # 转换分隔线
+            line = f"Quote: {quote}" if quote else ""
+        # Convert horizontal rules
         elif line.strip() == '---':
-            line = '────────'
-        # 转换列表项
+            line = '--------'
+        # Convert list items
         elif line.startswith('- '):
-            line = f"• {line[2:].strip()}"
+            line = f"* {line[2:].strip()}"
 
         lines.append(line)
 
-    # 处理末尾的表格
+    # Handle trailing table
     if table_buffer:
         _flush_table_rows(table_buffer, lines)
 
@@ -309,129 +310,129 @@ def format_feishu_markdown(content: str) -> str:
 
 def _chunk_by_lines(content: str, max_bytes: int, send_func: Callable[[str], bool]) -> bool:
     """
-    强制按行分割发送（无法智能分割时的 fallback）
-    
+    Force split and send by lines (fallback when smart splitting fails)
+
     Args:
-        content: 完整消息内容
-        max_bytes: 单条消息最大字节数
-        send_func: 发送单条消息的函数
-        
+        content: Full message content
+        max_bytes: Maximum bytes per message
+        send_func: Function to send a single message
+
     Returns:
-        是否全部发送成功
+        Whether all messages were sent successfully
     """
     chunks = []
     current_chunk = ""
-    
-    # 按行分割，确保不会在多字节字符中间截断
+
+    # Split by lines to avoid truncation in the middle of multi-byte characters
     lines = content.split('\n')
-    
+
     for line in lines:
         test_chunk = current_chunk + ('\n' if current_chunk else '') + line
-        if len(test_chunk.encode('utf-8')) > max_bytes - 100:  # 预留空间给分页标记
+        if len(test_chunk.encode('utf-8')) > max_bytes - 100:  # Reserve space for page markers
             if current_chunk:
                 chunks.append(current_chunk)
             current_chunk = line
         else:
             current_chunk = test_chunk
-    
+
     if current_chunk:
         chunks.append(current_chunk)
-    
+
     total_chunks = len(chunks)
     success_count = 0
-    
+
     for i, chunk in enumerate(chunks):
-        # 添加分页标记
-        page_marker = f"\n\n📄 ({i+1}/{total_chunks})" if total_chunks > 1 else ""
-        
+        # Add page marker
+        page_marker = f"\n\n({i+1}/{total_chunks})" if total_chunks > 1 else ""
+
         try:
             if send_func(chunk + page_marker):
                 success_count += 1
         except Exception as e:
             import logging
             logger = logging.getLogger(__name__)
-            logger.error(f"飞书第 {i+1}/{total_chunks} 批发送异常: {e}")
-        
-        # 批次间隔，避免触发频率限制
+            logger.error(f"Feishu batch {i+1}/{total_chunks} send error: {e}")
+
+        # Interval between batches to avoid triggering rate limits
         if i < total_chunks - 1:
             time.sleep(1)
-    
+
     return success_count == total_chunks
 
 
 def chunk_feishu_content(content: str, max_bytes: int, send_func: Callable[[str], bool]) -> bool:
     """
-    将超长内容分段发送到飞书
-    
-    智能分割策略：
-    1. 优先按 "---" 分隔（股票之间的分隔线）
-    2. 其次按 "### " 标题分割（每只股票的标题）
-    3. 最后按行强制分割
-    
+    Split and send oversized content to Feishu in segments
+
+    Smart splitting strategy:
+    1. Prefer splitting by "---" separators (between stocks)
+    2. Then split by "### " headings (each stock's title)
+    3. Finally force split by lines
+
     Args:
-        content: 完整消息内容
-        max_bytes: 单条消息最大字节数
-        send_func: 发送单条消息的函数，接收内容字符串，返回是否成功
-        
+        content: Full message content
+        max_bytes: Maximum bytes per message
+        send_func: Function to send a single message, receives content string, returns success status
+
     Returns:
-        是否全部发送成功
+        Whether all messages were sent successfully
     """
     def get_bytes(s: str) -> int:
-        """获取字符串的 UTF-8 字节数"""
+        """Get UTF-8 byte count of a string"""
         return len(s.encode('utf-8'))
-    
+
     def _truncate_to_bytes(text: str, max_bytes: int) -> str:
-        """按字节截断文本，确保不会在多字节字符中间截断"""
+        """Truncate text by bytes, ensuring no truncation in the middle of multi-byte characters"""
         encoded = text.encode('utf-8')
         if len(encoded) <= max_bytes:
             return text
-        
-        # 从最大字节数开始向前查找，找到完整的 UTF-8 字符边界
+
+        # Search backward from max bytes to find a complete UTF-8 character boundary
         truncated = encoded[:max_bytes]
         while truncated and (truncated[-1] & 0xC0) == 0x80:
             truncated = truncated[:-1]
-        
+
         return truncated.decode('utf-8', errors='ignore')
-    
-    # 智能分割：优先按 "---" 分隔（股票之间的分隔线）
-    # 如果没有分隔线，按 "### " 标题分割（每只股票的标题）
+
+    # Smart split: prefer splitting by "---" separators (between stocks)
+    # If no separators, split by "### " headings (each stock's title)
     if "\n---\n" in content:
         sections = content.split("\n---\n")
         separator = "\n---\n"
     elif "\n### " in content:
-        # 按 ### 分割，但保留 ### 前缀
+        # Split by ###, but preserve the ### prefix
         parts = content.split("\n### ")
         sections = [parts[0]] + [f"### {p}" for p in parts[1:]]
         separator = "\n"
     else:
-        # 无法智能分割，按行强制分割
+        # Cannot smart split, force split by lines
         return _chunk_by_lines(content, max_bytes, send_func)
-    
+
     chunks = []
     current_chunk = []
     current_bytes = 0
     separator_bytes = get_bytes(separator)
-    
+
     for section in sections:
         section_bytes = get_bytes(section) + separator_bytes
-        
-        # 如果单个 section 就超长，需要强制截断
+
+        # If a single section exceeds the limit, force truncate
         if section_bytes > max_bytes:
-            # 先发送当前积累的内容
+            # First send the accumulated content
             if current_chunk:
                 chunks.append(separator.join(current_chunk))
                 current_chunk = []
                 current_bytes = 0
-            
-            # 强制截断这个超长 section（按字节截断）
+
+            # Force truncate this oversized section (by bytes)
             truncated = _truncate_to_bytes(section, max_bytes - 200)
-            truncated += "\n\n...(本段内容过长已截断)"
+            truncated += "\n\n...(content too long, truncated)"
             chunks.append(truncated)
             continue
-        
-        # 检查加入后是否超长
+
+        # Check if adding this section exceeds the limit
         if current_bytes + section_bytes > max_bytes:
-            # 保存当前块，开始新块
+            # Save current chunk, start new chunk
             if current_chunk:
                 chunks.append(separator.join(current_chunk))
             current_chunk = [section]
@@ -439,70 +440,70 @@ def chunk_feishu_content(content: str, max_bytes: int, send_func: Callable[[str]
         else:
             current_chunk.append(section)
             current_bytes += section_bytes
-    
-    # 添加最后一块
+
+    # Add the last chunk
     if current_chunk:
         chunks.append(separator.join(current_chunk))
-    
-    # 分批发送
+
+    # Send in batches
     total_chunks = len(chunks)
     success_count = 0
-    
+
     for i, chunk in enumerate(chunks):
-        # 添加分页标记
+        # Add page marker
         if total_chunks > 1:
-            page_marker = f"\n\n📄 ({i+1}/{total_chunks})"
+            page_marker = f"\n\n({i+1}/{total_chunks})"
             chunk_with_marker = chunk + page_marker
         else:
             chunk_with_marker = chunk
-        
+
         try:
             if send_func(chunk_with_marker):
                 success_count += 1
         except Exception as e:
             import logging
             logger = logging.getLogger(__name__)
-            logger.error(f"飞书第 {i+1}/{total_chunks} 批发送异常: {e}")
-        
-        # 批次间隔，避免触发频率限制
+            logger.error(f"Feishu batch {i+1}/{total_chunks} send error: {e}")
+
+        # Interval between batches to avoid triggering rate limits
         if i < total_chunks - 1:
             time.sleep(1)
-    
+
     return success_count == total_chunks
 
 def _chunk_by_separators(content: str) -> tuple[list[str], str]:
     """
-    通过分割线等特殊字符将消息内容分割为多个区块
-    
+    Split message content into blocks using separator lines and other special characters
+
     Args:
-        content: 完整消息内容
-        
+        content: Full message content
+
     Returns:
-        sections: 分割后的区块列表
-        separator: 区块之间的分隔符，None 表示无法分割
+        sections: List of split blocks
+        separator: Separator between blocks, empty string means cannot split
     """
-    # 智能分割：优先按 "---" 分隔（股票之间的分隔线）
-    # 其次尝试各级标题分割
+    # Smart split: prefer splitting by "---" separators (between stocks)
+    # Then try splitting by heading levels
     if "\n---\n" in content:
         sections = content.split("\n---\n")
         separator = "\n---\n"
     elif "\n# " in content:
-        # 按 # 分割 (兼容一级标题)
+        # Split by # (compatible with h1 headings)
         parts = content.split("\n## ")
         sections = [parts[0]] + [f"## {p}" for p in parts[1:]]
         separator = "\n"
     elif "\n## " in content:
-        # 按 ## 分割 (兼容二级标题)
+        # Split by ## (compatible with h2 headings)
         parts = content.split("\n## ")
         sections = [parts[0]] + [f"## {p}" for p in parts[1:]]
         separator = "\n"
     elif "\n### " in content:
-        # 按 ### 分割
+        # Split by ###
         parts = content.split("\n### ")
         sections = [parts[0]] + [f"### {p}" for p in parts[1:]]
         separator = "\n"
     elif "\n**" in content:
-        # 按 ** 加粗标题分割 (兼容 AI 未输出标准 Markdown 标题的情况)
+        # Split by ** bold headings (compatible with AI not outputting standard Markdown headings)
         parts = content.split("\n**")
         sections = [parts[0]] + [f"**{p}" for p in parts[1:]]
         separator = "\n"
@@ -512,26 +513,26 @@ def _chunk_by_separators(content: str) -> tuple[list[str], str]:
 
 def _chunk_by_max_words(content: str, max_words: int, emoji_len: int = 2) -> list[str]:
     """
-    按字数分割消息内容
-    
+    Split message content by word count
+
     Args:
-        content: 完整消息内容
-        max_words: 单条消息最大字数
-        emoji_len: 每个 emoji 的长度，默认为 2
-        
+        content: Full message content
+        max_words: Maximum words per message
+        emoji_len: Length of each emoji, default 2
+
     Returns:
-        分割后的区块列表
+        List of split blocks
     """
     if _effective_len(content, emoji_len) <= max_words:
         return [content]
     if max_words < MIN_MAX_WORDS:
         raise ValueError(
-            f"max_words={max_words} < {MIN_MAX_WORDS}, 可能陷入无限递归。"
+            f"max_words={max_words} < {MIN_MAX_WORDS}, may cause infinite recursion."
         )
 
     sections = []
     suffix = TRUNCATION_SUFFIX
-    effective_max_words = max_words - len(suffix)  # 预留后缀，避免边界超限
+    effective_max_words = max_words - len(suffix)  # Reserve space for suffix to avoid boundary overflow
     if effective_max_words <= 0:
         effective_max_words = max_words
         suffix = ""
@@ -548,49 +549,49 @@ def _chunk_by_max_words(content: str, max_words: int, emoji_len: int = 2) -> lis
 
 def chunk_content_by_max_words(content: str, max_words: int, emoji_len: int = 2) -> list[str]:
     """
-    按字数智能分割消息内容
-    
+    Smart split message content by word count
+
     Args:
-        content: 完整消息内容
-        max_words: 单条消息最大字数
-        emoji_len: 每个 emoji 的长度，默认为 2
-        
+        content: Full message content
+        max_words: Maximum words per message
+        emoji_len: Length of each emoji, default 2
+
     Returns:
-        分割后的区块列表
+        List of split blocks
     """
     if max_words < MIN_MAX_WORDS:
-        # Safe guard，避免无限递归
-        # 理论上，max_words在每次递归中可以减小到无限小，但实际中不太可能发生，
-        # 除非每次_chunk_by_separators都能成功返回分隔符，且max_words初始值太小。
-        raise ValueError(f"max_words={max_words} < {MIN_MAX_WORDS}, 可能陷入无限递归。")
-    
+        # Safety guard to avoid infinite recursion
+        # Theoretically, max_words can decrease infinitely in each recursion, but practically unlikely
+        # unless _chunk_by_separators always returns a separator and max_words initial value is too small.
+        raise ValueError(f"max_words={max_words} < {MIN_MAX_WORDS}, may cause infinite recursion.")
+
     if _effective_len(content, emoji_len) <= max_words:
         return [content]
 
     sections, separator = _chunk_by_separators(content)
     if separator == "":
-        # 无法智能分割，则强制按字数分割
+        # Cannot smart split, force split by word count
         return _chunk_by_max_words(content, max_words, emoji_len)
 
     chunks = []
     current_chunk = []
     current_word_len = 0
     separator_len = len(separator) if separator else 0
-    effective_max_words = max_words - separator_len # 预留分割符长度，避免边界超限
+    effective_max_words = max_words - separator_len # Reserve separator length to avoid boundary overflow
 
     for section in sections:
         section = section + separator
         section_word_len = _effective_len(section, emoji_len)
 
-        # 如果单个 section 就超长，需要强制截断
+        # If a single section exceeds the limit, force truncate
         if section_word_len > max_words:
-            # 先保存当前积累的内容
+            # First save the accumulated content
             if current_chunk:
                 chunks.append("".join(current_chunk))
                 current_chunk = []
                 current_word_len = 0
 
-            # 强制截断这个超长 section
+            # Force truncate this oversized section
             section_chunks = chunk_content_by_max_words(
                 section[:-separator_len], effective_max_words, emoji_len
                 )
@@ -598,9 +599,9 @@ def chunk_content_by_max_words(content: str, max_words: int, emoji_len: int = 2)
             chunks.extend(section_chunks)
             continue
 
-        # 检查加入后是否超长
+        # Check if adding this section exceeds the limit
         if current_word_len + section_word_len > max_words:
-            # 保存当前块，开始新块
+            # Save current chunk, start new chunk
             if current_chunk:
                 chunks.append("".join(current_chunk))
             current_chunk = [section]
@@ -609,11 +610,11 @@ def chunk_content_by_max_words(content: str, max_words: int, emoji_len: int = 2)
             current_chunk.append(section)
             current_word_len += section_word_len
 
-    # 添加最后一块
+    # Add the last chunk
     if current_chunk:
         chunks.append("".join(current_chunk))
 
-    # 移除最后一个块的分割符
+    # Remove separator from the last chunk
     if (chunks and
         len(chunks[-1]) > separator_len and
         chunks[-1][-separator_len:] == separator

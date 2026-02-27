@@ -1,13 +1,13 @@
-# 自动关闭过期的 Issues 和 PR
-# 每天检查一次，标记长时间无响应的 issues/PRs
+# Automatically close stale Issues and PRs
+# Checks once daily, marks issues/PRs with no activity for extended periods
 
 name: Stale Issues & PRs
 
 on:
   schedule:
-    # 每天 UTC 0:00（北京时间 8:00）检查一次
+    # Every day at UTC 0:00 (Beijing time 8:00)
     - cron: '0 0 * * *'
-  # 支持手动触发
+  # Support manual trigger
   workflow_dispatch:
 
 permissions:
@@ -16,64 +16,64 @@ permissions:
 
 jobs:
   stale:
-    name: 🧹 清理过期 Issues/PRs
+    name: Clean Up Stale Issues/PRs
     runs-on: ubuntu-latest
-    
+
     steps:
-      - name: 🏷️ 标记并关闭过期内容
+      - name: Mark and close stale items
         uses: actions/stale@v9
         with:
-          # ===== Issue 配置 =====
+          # ===== Issue Configuration =====
           days-before-issue-stale: 7
           days-before-issue-close: 7
           stale-issue-label: 'stale'
           stale-issue-message: |
-            👋 这个 Issue 已经 **7 天** 没有活动了。
-            
-            如果问题仍然存在，请回复说明最新情况，我们会继续跟进。
-            如果问题已解决或不再需要，可以直接关闭此 Issue。
-            
-            **如果 7 天内没有回复，此 Issue 将自动关闭。**
+            This Issue has had no activity for **7 days**.
+
+            If the problem still exists, please reply with the latest status and we will continue to follow up.
+            If the problem has been resolved or is no longer needed, you can close this Issue directly.
+
+            **If there is no reply within 7 days, this Issue will be automatically closed.**
           close-issue-message: |
-            🔒 由于长时间没有活动，此 Issue 已自动关闭。
-            
-            如果问题仍然存在，欢迎重新打开或创建新的 Issue。
-          
-          # ===== PR 配置 =====
+            Due to extended inactivity, this Issue has been automatically closed.
+
+            If the problem still exists, feel free to reopen or create a new Issue.
+
+          # ===== PR Configuration =====
           days-before-pr-stale: 21
           days-before-pr-close: 14
           stale-pr-label: 'stale'
           stale-pr-message: |
-            👋 这个 PR 已经 **21 天** 没有活动了。
-            
-            请检查是否需要：
-            - 解决合并冲突
-            - 回复 review 意见
-            - 更新代码
-            
-            **如果 14 天内没有更新，此 PR 将自动关闭。**
+            This PR has had no activity for **21 days**.
+
+            Please check if you need to:
+            - Resolve merge conflicts
+            - Respond to review comments
+            - Update the code
+
+            **If there is no update within 14 days, this PR will be automatically closed.**
           close-pr-message: |
-            🔒 由于长时间没有活动，此 PR 已自动关闭。
-            
-            如果您仍希望合入这些更改，请重新打开或创建新的 PR。
-          
-          # ===== 排除规则 =====
-          # 带有这些标签的不会被标记为 stale
+            Due to extended inactivity, this PR has been automatically closed.
+
+            If you still want to merge these changes, please reopen or create a new PR.
+
+          # ===== Exclusion Rules =====
+          # Items with these labels will not be marked as stale
           exempt-issue-labels: 'pinned,security,enhancement,help wanted,good first issue'
           exempt-pr-labels: 'pinned,security,work-in-progress,wip'
-          
-          # 排除草稿 PR
+
+          # Exclude draft PRs
           exempt-draft-pr: true
-          
-          # ===== 其他配置 =====
-          # 每次运行最多处理的数量
+
+          # ===== Other Configuration =====
+          # Maximum number of items to process per run
           operations-per-run: 50
-          
-          # 只处理这些状态的
+
+          # Only process items with these labels
           only-labels: ''
-          
-          # 移除 stale 标签（当有新活动时）
+
+          # Remove stale label (when there is new activity)
           remove-stale-when-updated: true
-          
-          # 调试模式（设为 true 时只打印不实际操作）
+
+          # Debug mode (set to true to only print without actually operating)
           debug-only: false

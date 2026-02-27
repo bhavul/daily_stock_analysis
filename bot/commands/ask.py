@@ -67,16 +67,16 @@ class AskCommand(BotCommand):
 
     @property
     def description(self) -> str:
-        return "使用 Agent 策略分析股票"
+        return "Analyze a stock using an Agent strategy"
 
     @property
     def usage(self) -> str:
-        return "/ask <股票代码> [策略名称]"
+        return "/ask <stock_code> [strategy_name]"
 
     def validate_args(self, args: List[str]) -> Optional[str]:
         """Validate arguments."""
         if not args:
-            return "请输入股票代码。用法: /ask <股票代码> [策略名称]\n示例: /ask 600519 用缠论分析"
+            return "Please enter a stock code. Usage: /ask <stock_code> [strategy_name]\nExample: /ask 600519 chan_theory"
 
         code = args[0].upper()
         is_a_stock = re.match(r"^\d{6}$", code)
@@ -84,7 +84,7 @@ class AskCommand(BotCommand):
         is_us_stock = re.match(r"^[A-Z]{1,5}(\.[A-Z]{1,2})?$", code)
 
         if not (is_a_stock or is_hk_stock or is_us_stock):
-            return f"无效的股票代码: {code}（A股6位数字 / 港股HK+5位数字 / 美股1-5个字母）"
+            return f"Invalid stock code: {code} (A-shares: 6 digits / HK stocks: HK+5 digits / US stocks: 1-5 letters)"
 
         return None
 
@@ -120,7 +120,7 @@ class AskCommand(BotCommand):
 
         if not config.agent_mode:
             return BotResponse.text_response(
-                "⚠️ Agent 模式未开启，无法使用问股功能。\n请在配置中设置 `AGENT_MODE=true`。"
+                "⚠️ Agent mode is not enabled; the ask feature is unavailable.\nPlease set `AGENT_MODE=true` in the configuration."
             )
 
         code = canonical_stock_code(args[0])
@@ -134,9 +134,9 @@ class AskCommand(BotCommand):
             executor = build_agent_executor(config, skills=[strategy_id] if strategy_id else None)
 
             # Build message
-            user_msg = f"请使用 {strategy_id} 策略分析股票 {code}"
+            user_msg = f"Please analyze stock {code} using the {strategy_id} strategy"
             if strategy_text:
-                user_msg = f"请分析股票 {code}，{strategy_text}"
+                user_msg = f"Please analyze stock {code}, {strategy_text}"
 
             # Each /ask invocation is a self-contained single-shot analysis; isolate
             # sessions per request so that different stocks or retry attempts never
@@ -157,12 +157,12 @@ class AskCommand(BotCommand):
                 except Exception:
                     pass
 
-                header = f"📊 {code} | 策略: {strategy_name}\n{'─' * 30}\n"
+                header = f"📊 {code} | Strategy: {strategy_name}\n{'─' * 30}\n"
                 return BotResponse.text_response(header + result.content)
             else:
-                return BotResponse.text_response(f"⚠️ 分析失败: {result.error}")
+                return BotResponse.text_response(f"⚠️ Analysis failed: {result.error}")
 
         except Exception as e:
             logger.error(f"Ask command failed: {e}")
             logger.exception("Ask error details:")
-            return BotResponse.text_response(f"⚠️ 问股执行出错: {str(e)}")
+            return BotResponse.text_response(f"⚠️ Ask command execution error: {str(e)}")

@@ -3,7 +3,7 @@ import { analysisApi } from '../api/analysis';
 import type { TaskInfo } from '../types/analysis';
 
 /**
- * SSE 事件类型
+ * SSE event types
  */
 export type SSEEventType =
   | 'connected'
@@ -14,7 +14,7 @@ export type SSEEventType =
   | 'heartbeat';
 
 /**
- * SSE 事件数据
+ * SSE event data
  */
 export interface SSEEvent {
   type: SSEEventType;
@@ -23,44 +23,44 @@ export interface SSEEvent {
 }
 
 /**
- * SSE Hook 配置
+ * SSE Hook configuration
  */
 export interface UseTaskStreamOptions {
-  /** 任务创建回调 */
+  /** Task created callback */
   onTaskCreated?: (task: TaskInfo) => void;
-  /** 任务开始回调 */
+  /** Task started callback */
   onTaskStarted?: (task: TaskInfo) => void;
-  /** 任务完成回调 */
+  /** Task completed callback */
   onTaskCompleted?: (task: TaskInfo) => void;
-  /** 任务失败回调 */
+  /** Task failed callback */
   onTaskFailed?: (task: TaskInfo) => void;
-  /** 连接成功回调 */
+  /** Connection success callback */
   onConnected?: () => void;
-  /** 连接错误回调 */
+  /** Connection error callback */
   onError?: (error: Event) => void;
-  /** 是否自动重连 */
+  /** Whether to auto-reconnect */
   autoReconnect?: boolean;
-  /** 重连延迟(ms) */
+  /** Reconnect delay (ms) */
   reconnectDelay?: number;
-  /** 是否启用 */
+  /** Whether enabled */
   enabled?: boolean;
 }
 
 /**
- * SSE Hook 返回值
+ * SSE Hook return value
  */
 export interface UseTaskStreamResult {
-  /** 是否已连接 */
+  /** Whether connected */
   isConnected: boolean;
-  /** 手动重连 */
+  /** Manual reconnect */
   reconnect: () => void;
-  /** 手动断开 */
+  /** Manual disconnect */
   disconnect: () => void;
 }
 
 /**
- * 任务流 SSE Hook
- * 用于接收实时任务状态更新
+ * Task stream SSE Hook
+ * Used to receive real-time task status updates
  *
  * @example
  * ```tsx
@@ -93,7 +93,7 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const connectRef = useRef<() => void>(() => {});
 
-  // 使用 ref 存储回调，避免 SSE 连接因回调变化而频繁重连
+  // Store callbacks in ref to avoid frequent SSE reconnections due to callback changes
   const callbacksRef = useRef({
     onTaskCreated,
     onTaskStarted,
@@ -103,7 +103,7 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
     onError,
   });
 
-  // 每次渲染时更新回调 ref（确保事件处理使用最新回调）
+  // Update callback ref on each render (ensures event handlers use latest callbacks)
   useEffect(() => {
     callbacksRef.current = {
       onTaskCreated,
@@ -115,7 +115,7 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
     };
   });
 
-  // 将 snake_case 转换为 camelCase
+  // Convert snake_case to camelCase
   const toCamelCase = (data: Record<string, unknown>): TaskInfo => {
     return {
       taskId: data.task_id as string,
@@ -132,7 +132,7 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
     };
   };
 
-  // 解析 SSE 数据
+  // Parse SSE data
   const parseEventData = useCallback((eventData: string): TaskInfo | null => {
     try {
       const data = JSON.parse(eventData);
@@ -143,7 +143,7 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
     }
   }, []);
 
-  // 创建 EventSource 连接
+  // Create EventSource connection
   const connect = useCallback(() => {
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
@@ -153,47 +153,47 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
     const eventSource = new EventSource(url, { withCredentials: true });
     eventSourceRef.current = eventSource;
 
-    // 连接成功
+    // Connection success
     eventSource.addEventListener('connected', () => {
       setIsConnected(true);
       callbacksRef.current.onConnected?.();
     });
 
-    // 任务创建
+    // Task created
     eventSource.addEventListener('task_created', (e) => {
       const task = parseEventData(e.data);
       if (task) callbacksRef.current.onTaskCreated?.(task);
     });
 
-    // 任务开始
+    // Task started
     eventSource.addEventListener('task_started', (e) => {
       const task = parseEventData(e.data);
       if (task) callbacksRef.current.onTaskStarted?.(task);
     });
 
-    // 任务完成
+    // Task completed
     eventSource.addEventListener('task_completed', (e) => {
       const task = parseEventData(e.data);
       if (task) callbacksRef.current.onTaskCompleted?.(task);
     });
 
-    // 任务失败
+    // Task failed
     eventSource.addEventListener('task_failed', (e) => {
       const task = parseEventData(e.data);
       if (task) callbacksRef.current.onTaskFailed?.(task);
     });
 
-    // 心跳 - 仅用于保持连接
+    // Heartbeat - only used to keep connection alive
     eventSource.addEventListener('heartbeat', () => {
-      // 可选：更新最后心跳时间
+      // Optional: update last heartbeat time
     });
 
-    // 错误处理
+    // Error handling
     eventSource.onerror = (error) => {
       setIsConnected(false);
       callbacksRef.current.onError?.(error);
 
-      // 自动重连（通过 ref 避免闭包引用未声明的 connect）
+      // Auto-reconnect (use ref to avoid closure referencing undeclared connect)
       if (autoReconnect && enabled) {
         eventSource.close();
         reconnectTimeoutRef.current = setTimeout(() => {
@@ -212,7 +212,7 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
     connectRef.current = connect;
   }, [connect]);
 
-  // 断开连接（setState 延后执行，避免 effect 内同步 setState 触发级联渲染）
+  // Disconnect (defer setState to avoid cascading renders within effect)
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
@@ -225,13 +225,13 @@ export function useTaskStream(options: UseTaskStreamOptions = {}): UseTaskStream
     queueMicrotask(() => setIsConnected(false));
   }, []);
 
-  // 重连
+  // Reconnect
   const reconnect = useCallback(() => {
     disconnect();
     connect();
   }, [disconnect, connect]);
 
-  // 启用/禁用时连接/断开
+  // Connect/disconnect when enabled/disabled
   useEffect(() => {
     if (enabled) {
       connect();

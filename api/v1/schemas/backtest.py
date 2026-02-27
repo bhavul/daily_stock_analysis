@@ -9,19 +9,19 @@ from pydantic import BaseModel, Field
 
 
 class BacktestRunRequest(BaseModel):
-    code: Optional[str] = Field(None, description="仅回测指定股票")
-    force: bool = Field(False, description="强制重新计算")
-    eval_window_days: Optional[int] = Field(None, ge=1, le=120, description="评估窗口（交易日数）")
-    min_age_days: Optional[int] = Field(None, ge=0, le=365, description="分析记录最小天龄（0=不限）")
-    limit: int = Field(200, ge=1, le=2000, description="最多处理的分析记录数")
+    code: Optional[str] = Field(None, description="Backtest only the specified stock")
+    force: bool = Field(False, description="Force recalculation")
+    eval_window_days: Optional[int] = Field(None, ge=1, le=120, description="Evaluation window (trading days)")
+    min_age_days: Optional[int] = Field(None, ge=0, le=365, description="Minimum age of analysis records in days (0=no limit)")
+    limit: int = Field(200, ge=1, le=2000, description="Maximum number of analysis records to process")
 
 
 class BacktestRunResponse(BaseModel):
-    processed: int = Field(..., description="候选记录数")
-    saved: int = Field(..., description="写入回测结果数")
-    completed: int = Field(..., description="完成回测数")
-    insufficient: int = Field(..., description="数据不足数")
-    errors: int = Field(..., description="错误数")
+    processed: int = Field(..., description="Number of candidate records")
+    saved: int = Field(..., description="Number of backtest results written")
+    completed: int = Field(..., description="Number of completed backtests")
+    insufficient: int = Field(..., description="Number with insufficient data")
+    errors: int = Field(..., description="Number of errors")
 
 
 class BacktestResultItem(BaseModel):
@@ -91,4 +91,3 @@ class PerformanceMetrics(BaseModel):
 
     advice_breakdown: Dict[str, Any] = Field(default_factory=dict)
     diagnostics: Dict[str, Any] = Field(default_factory=dict)
-

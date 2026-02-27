@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-枚举类型定义
+Enum Type Definitions
 ===================================
 
-集中管理系统中使用的枚举类型，提供类型安全和代码可读性。
+Centralized management of enum types used throughout the system,
+providing type safety and code readability.
 """
 
 from enum import Enum
@@ -12,34 +13,34 @@ from enum import Enum
 
 class ReportType(str, Enum):
     """
-    报告类型枚举
-    
-    用于 API 触发分析时选择推送的报告格式。
-    继承 str 使其可以直接与字符串比较和序列化。
+    Report type enum
+
+    Used to select the report format when triggering analysis via API.
+    Inherits from str for direct string comparison and serialization.
     """
-    SIMPLE = "simple"  # 精简报告：使用 generate_single_stock_report
-    FULL = "full"      # 完整报告：使用 generate_dashboard_report
-    
+    SIMPLE = "simple"  # Simple report: uses generate_single_stock_report
+    FULL = "full"      # Full report: uses generate_dashboard_report
+
     @classmethod
     def from_str(cls, value: str) -> "ReportType":
         """
-        从字符串安全地转换为枚举值
-        
+        Safely convert a string to an enum value
+
         Args:
-            value: 字符串值
-            
+            value: String value
+
         Returns:
-            对应的枚举值，无效输入返回默认值 SIMPLE
+            Corresponding enum value; returns default SIMPLE for invalid input
         """
         try:
             return cls(value.lower().strip())
         except (ValueError, AttributeError):
             return cls.SIMPLE
-    
+
     @property
     def display_name(self) -> str:
-        """获取用于显示的名称"""
+        """Get the display name"""
         return {
-            ReportType.SIMPLE: "精简报告",
-            ReportType.FULL: "完整报告",
-        }.get(self, "精简报告")
+            ReportType.SIMPLE: "Simple Report",
+            ReportType.FULL: "Full Report",
+        }.get(self, "Simple Report")

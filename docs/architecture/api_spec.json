@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Daily Stock Analysis API",
-    "description": "A股/港股/美股自选股智能分析系统 API\n\n## 功能模块\n- 股票分析：触发 AI 智能分析\n- 历史记录：查询历史分析报告\n- 股票数据：获取行情数据\n\n## 认证方式\n当前版本暂无认证要求",
+    "description": "A-Share/HK Stock/US Stock Watchlist Intelligent Analysis System API\n\n## Feature Modules\n- Stock Analysis: Trigger AI intelligent analysis\n- History: Query historical analysis reports\n- Stock Data: Fetch market data\n\n## Authentication\nNo authentication required in current version",
     "version": "1.0.0",
     "contact": {
       "name": "Daily Stock Analysis Team"
@@ -11,25 +11,25 @@
   "servers": [
     {
       "url": "http://localhost:8000",
-      "description": "本地开发服务器"
+      "description": "Local development server"
     }
   ],
   "tags": [
     {
       "name": "Health",
-      "description": "健康检查接口"
+      "description": "Health check endpoints"
     },
     {
       "name": "Analysis",
-      "description": "股票分析相关接口"
+      "description": "Stock analysis endpoints"
     },
     {
       "name": "History",
-      "description": "历史记录相关接口"
+      "description": "Historical records endpoints"
     },
     {
       "name": "SystemConfig",
-      "description": "系统配置管理接口"
+      "description": "System configuration management endpoints"
     }
   ],
   "paths": {
@@ -38,12 +38,12 @@
         "tags": [
           "Health"
         ],
-        "summary": "API 根路由",
-        "description": "返回 API 运行状态信息",
+        "summary": "API root route",
+        "description": "Returns API running status information",
         "operationId": "root",
         "responses": {
           "200": {
-            "description": "API 正常运行",
+            "description": "API is running normally",
             "content": {
               "application/json": {
                 "schema": {
@@ -60,12 +60,12 @@
         "tags": [
           "Health"
         ],
-        "summary": "健康检查",
-        "description": "用于负载均衡器或监控系统检查服务状态",
+        "summary": "Health check",
+        "description": "Used by load balancers or monitoring systems to check service status",
         "operationId": "healthCheck",
         "responses": {
           "200": {
-            "description": "服务健康",
+            "description": "Service is healthy",
             "content": {
               "application/json": {
                 "schema": {
@@ -82,8 +82,8 @@
         "tags": [
           "Analysis"
         ],
-        "summary": "触发股票分析",
-        "description": "启动 AI 智能分析任务，支持单只或多只股票批量分析",
+        "summary": "Trigger stock analysis",
+        "description": "Start an AI intelligent analysis task, supports single or batch stock analysis",
         "operationId": "triggerAnalysis",
         "requestBody": {
           "required": true,
@@ -97,7 +97,7 @@
         },
         "responses": {
           "200": {
-            "description": "分析完成（同步模式）",
+            "description": "Analysis completed (synchronous mode)",
             "content": {
               "application/json": {
                 "schema": {
@@ -107,7 +107,7 @@
             }
           },
           "202": {
-            "description": "分析任务已接受（异步模式）",
+            "description": "Analysis task accepted (asynchronous mode)",
             "content": {
               "application/json": {
                 "schema": {
@@ -117,7 +117,7 @@
             }
           },
           "400": {
-            "description": "请求参数错误",
+            "description": "Request parameter error",
             "content": {
               "application/json": {
                 "schema": {
@@ -127,7 +127,7 @@
             }
           },
           "409": {
-            "description": "股票正在分析中，拒绝重复提交",
+            "description": "Stock is being analyzed, duplicate submission rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -137,7 +137,7 @@
             }
           },
           "500": {
-            "description": "分析失败",
+            "description": "Analysis failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -154,14 +154,14 @@
         "tags": [
           "Analysis"
         ],
-        "summary": "获取分析任务列表",
-        "description": "获取当前所有分析任务，支持按状态筛选。返回进行中和最近完成的任务。",
+        "summary": "Get analysis task list",
+        "description": "Get all current analysis tasks, supports filtering by status. Returns in-progress and recently completed tasks.",
         "operationId": "getAnalysisTasks",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "筛选状态：pending, processing, completed, failed（支持逗号分隔多个）",
+            "description": "Filter by status: pending, processing, completed, failed (supports comma-separated multiple values)",
             "schema": {
               "type": "string",
               "example": "pending,processing"
@@ -170,7 +170,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "返回数量限制",
+            "description": "Result count limit",
             "schema": {
               "type": "integer",
               "default": 20,
@@ -181,7 +181,7 @@
         ],
         "responses": {
           "200": {
-            "description": "任务列表",
+            "description": "Task list",
             "content": {
               "application/json": {
                 "schema": {
@@ -198,12 +198,12 @@
         "tags": [
           "Analysis"
         ],
-        "summary": "任务状态 SSE 流",
-        "description": "通过 Server-Sent Events 实时推送任务状态变化。\n\n## 事件类型\n- `connected`: 连接成功\n- `task_created`: 新任务创建\n- `task_started`: 任务开始执行\n- `task_completed`: 任务完成\n- `task_failed`: 任务失败\n- `heartbeat`: 心跳（每 30 秒）",
+        "summary": "Task status SSE stream",
+        "description": "Push task status changes in real-time via Server-Sent Events.\n\n## Event Types\n- `connected`: Connection established\n- `task_created`: New task created\n- `task_started`: Task execution started\n- `task_completed`: Task completed\n- `task_failed`: Task failed\n- `heartbeat`: Heartbeat (every 30 seconds)",
         "operationId": "taskStream",
         "responses": {
           "200": {
-            "description": "SSE 事件流",
+            "description": "SSE event stream",
             "content": {
               "text/event-stream": {
                 "schema": {
@@ -221,14 +221,14 @@
         "tags": [
           "History"
         ],
-        "summary": "获取历史分析列表",
-        "description": "分页获取历史分析记录摘要，支持按股票代码和日期范围筛选",
+        "summary": "Get historical analysis list",
+        "description": "Get paginated historical analysis record summaries, supports filtering by stock code and date range",
         "operationId": "getHistoryList",
         "parameters": [
           {
             "name": "stock_code",
             "in": "query",
-            "description": "股票代码筛选",
+            "description": "Filter by stock code",
             "schema": {
               "type": "string"
             }
@@ -236,7 +236,7 @@
           {
             "name": "start_date",
             "in": "query",
-            "description": "开始日期 (YYYY-MM-DD)",
+            "description": "Start date (YYYY-MM-DD)",
             "schema": {
               "type": "string",
               "format": "date"
@@ -245,7 +245,7 @@
           {
             "name": "end_date",
             "in": "query",
-            "description": "结束日期 (YYYY-MM-DD)",
+            "description": "End date (YYYY-MM-DD)",
             "schema": {
               "type": "string",
               "format": "date"
@@ -254,7 +254,7 @@
           {
             "name": "page",
             "in": "query",
-            "description": "页码（从 1 开始）",
+            "description": "Page number (starting from 1)",
             "schema": {
               "type": "integer",
               "default": 1,
@@ -264,7 +264,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "每页数量",
+            "description": "Items per page",
             "schema": {
               "type": "integer",
               "default": 20,
@@ -275,7 +275,7 @@
         ],
         "responses": {
           "200": {
-            "description": "历史记录列表",
+            "description": "History record list",
             "content": {
               "application/json": {
                 "schema": {
@@ -292,15 +292,15 @@
         "tags": [
           "History"
         ],
-        "summary": "获取历史报告详情",
-        "description": "根据 query_id 获取完整的历史分析报告",
+        "summary": "Get historical report details",
+        "description": "Get the full historical analysis report by query_id",
         "operationId": "getHistoryDetail",
         "parameters": [
           {
             "name": "query_id",
             "in": "path",
             "required": true,
-            "description": "分析记录唯一标识",
+            "description": "Unique identifier for analysis record",
             "schema": {
               "type": "string"
             }
@@ -308,7 +308,7 @@
         ],
         "responses": {
           "200": {
-            "description": "报告详情",
+            "description": "Report details",
             "content": {
               "application/json": {
                 "schema": {
@@ -318,7 +318,7 @@
             }
           },
           "404": {
-            "description": "报告不存在",
+            "description": "Report not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -335,15 +335,15 @@
         "tags": [
           "History"
         ],
-        "summary": "获取历史报告关联新闻",
-        "description": "根据 query_id 获取关联的新闻情报列表（为空也返回 200）",
+        "summary": "Get related news for historical report",
+        "description": "Get the list of related news intelligence by query_id (returns 200 even if empty)",
         "operationId": "getHistoryNews",
         "parameters": [
           {
             "name": "query_id",
             "in": "path",
             "required": true,
-            "description": "分析记录唯一标识",
+            "description": "Unique identifier for analysis record",
             "schema": {
               "type": "string"
             }
@@ -351,7 +351,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "返回数量限制",
+            "description": "Result count limit",
             "schema": {
               "type": "integer",
               "default": 20,
@@ -362,7 +362,7 @@
         ],
         "responses": {
           "200": {
-            "description": "新闻情报列表",
+            "description": "News intelligence list",
             "content": {
               "application/json": {
                 "schema": {
@@ -372,7 +372,7 @@
             }
           },
           "500": {
-            "description": "服务器错误",
+            "description": "Server error",
             "content": {
               "application/json": {
                 "schema": {
@@ -389,14 +389,14 @@
         "tags": [
           "SystemConfig"
         ],
-        "summary": "获取系统配置",
-        "description": "读取当前系统配置并返回分类后的字段列表。敏感字段返回真实值，前端自行控制显示/隐藏。",
+        "summary": "Get system configuration",
+        "description": "Read current system configuration and return categorized field list. Sensitive fields return actual values; the frontend controls display/hiding.",
         "operationId": "getSystemConfig",
         "parameters": [
           {
             "name": "include_schema",
             "in": "query",
-            "description": "是否携带字段元数据（默认 true）",
+            "description": "Whether to include field metadata (default true)",
             "schema": {
               "type": "boolean",
               "default": true
@@ -405,7 +405,7 @@
         ],
         "responses": {
           "200": {
-            "description": "配置读取成功",
+            "description": "Configuration read successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -415,7 +415,7 @@
             }
           },
           "401": {
-            "description": "未认证",
+            "description": "Unauthenticated",
             "content": {
               "application/json": {
                 "schema": {
@@ -425,7 +425,7 @@
             }
           },
           "500": {
-            "description": "读取失败",
+            "description": "Read failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -440,8 +440,8 @@
         "tags": [
           "SystemConfig"
         ],
-        "summary": "更新系统配置",
-        "description": "按键更新系统配置。若字段值为掩码（如 ******），则保留原值不覆盖。",
+        "summary": "Update system configuration",
+        "description": "Update system configuration by key. If a field value is a mask (e.g. ******), the original value is preserved.",
         "operationId": "updateSystemConfig",
         "requestBody": {
           "required": true,
@@ -455,7 +455,7 @@
         },
         "responses": {
           "200": {
-            "description": "更新成功",
+            "description": "Update successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -465,7 +465,7 @@
             }
           },
           "400": {
-            "description": "参数校验失败",
+            "description": "Parameter validation failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -475,7 +475,7 @@
             }
           },
           "409": {
-            "description": "配置版本冲突",
+            "description": "Configuration version conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -485,7 +485,7 @@
             }
           },
           "500": {
-            "description": "更新失败",
+            "description": "Update failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -502,8 +502,8 @@
         "tags": [
           "SystemConfig"
         ],
-        "summary": "校验配置",
-        "description": "仅校验提交内容，不写入 .env。用于前端保存前预检查。",
+        "summary": "Validate configuration",
+        "description": "Validate submitted content only, does not write to .env. Used for pre-save checks on the frontend.",
         "operationId": "validateSystemConfig",
         "requestBody": {
           "required": true,
@@ -517,7 +517,7 @@
         },
         "responses": {
           "200": {
-            "description": "校验完成",
+            "description": "Validation completed",
             "content": {
               "application/json": {
                 "schema": {
@@ -527,7 +527,7 @@
             }
           },
           "500": {
-            "description": "校验失败",
+            "description": "Validation failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -544,12 +544,12 @@
         "tags": [
           "SystemConfig"
         ],
-        "summary": "获取配置字段元数据",
-        "description": "返回配置分类、字段类型、校验规则和 UI 控件建议，用于前端动态渲染。",
+        "summary": "Get configuration field metadata",
+        "description": "Returns configuration categories, field types, validation rules, and UI control suggestions for dynamic frontend rendering.",
         "operationId": "getSystemConfigSchema",
         "responses": {
           "200": {
-            "description": "元数据读取成功",
+            "description": "Metadata read successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -559,7 +559,7 @@
             }
           },
           "500": {
-            "description": "元数据读取失败",
+            "description": "Metadata read failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -611,12 +611,12 @@
         "properties": {
           "stock_code": {
             "type": "string",
-            "description": "单只股票代码",
+            "description": "Single stock code",
             "example": "600519"
           },
           "stock_codes": {
             "type": "array",
-            "description": "多只股票代码（与 stock_code 二选一）",
+            "description": "Multiple stock codes (mutually exclusive with stock_code)",
             "items": {
               "type": "string"
             },
@@ -632,17 +632,17 @@
               "detailed"
             ],
             "default": "detailed",
-            "description": "报告类型"
+            "description": "Report type"
           },
           "force_refresh": {
             "type": "boolean",
             "default": false,
-            "description": "是否强制刷新（忽略缓存）"
+            "description": "Whether to force refresh (ignore cache)"
           },
           "async_mode": {
             "type": "boolean",
             "default": false,
-            "description": "是否使用异步模式"
+            "description": "Whether to use asynchronous mode"
           }
         }
       },
@@ -651,7 +651,7 @@
         "properties": {
           "query_id": {
             "type": "string",
-            "description": "分析记录唯一标识"
+            "description": "Unique identifier for analysis record"
           },
           "stock_code": {
             "type": "string"
@@ -679,7 +679,7 @@
         "properties": {
           "task_id": {
             "type": "string",
-            "description": "任务 ID，用于查询状态"
+            "description": "Task ID for status queries"
           },
           "status": {
             "type": "string",
@@ -716,14 +716,14 @@
           },
           "progress": {
             "type": "integer",
-            "description": "进度百分比 (0-100)"
+            "description": "Progress percentage (0-100)"
           },
           "result": {
             "$ref": "#/components/schemas/AnalysisResult"
           },
           "error": {
             "type": "string",
-            "description": "错误信息（仅在 failed 时存在）"
+            "description": "Error message (only present when failed)"
           }
         },
         "required": [
@@ -733,19 +733,19 @@
       },
       "TaskInfo": {
         "type": "object",
-        "description": "任务详情（用于任务列表和 SSE 事件）",
+        "description": "Task details (used in task list and SSE events)",
         "properties": {
           "task_id": {
             "type": "string",
-            "description": "任务 ID"
+            "description": "Task ID"
           },
           "stock_code": {
             "type": "string",
-            "description": "股票代码"
+            "description": "Stock code"
           },
           "stock_name": {
             "type": "string",
-            "description": "股票名称"
+            "description": "Stock name"
           },
           "status": {
             "type": "string",
@@ -755,17 +755,17 @@
               "completed",
               "failed"
             ],
-            "description": "任务状态"
+            "description": "Task status"
           },
           "progress": {
             "type": "integer",
             "minimum": 0,
             "maximum": 100,
-            "description": "进度百分比"
+            "description": "Progress percentage"
           },
           "message": {
             "type": "string",
-            "description": "状态消息"
+            "description": "Status message"
           },
           "report_type": {
             "type": "string",
@@ -773,26 +773,26 @@
               "simple",
               "detailed"
             ],
-            "description": "报告类型"
+            "description": "Report type"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "创建时间"
+            "description": "Created time"
           },
           "started_at": {
             "type": "string",
             "format": "date-time",
-            "description": "开始执行时间"
+            "description": "Execution start time"
           },
           "completed_at": {
             "type": "string",
             "format": "date-time",
-            "description": "完成时间"
+            "description": "Completion time"
           },
           "error": {
             "type": "string",
-            "description": "错误信息"
+            "description": "Error message"
           }
         },
         "required": [
@@ -804,26 +804,26 @@
       },
       "TaskListResponse": {
         "type": "object",
-        "description": "任务列表响应",
+        "description": "Task list response",
         "properties": {
           "total": {
             "type": "integer",
-            "description": "任务总数"
+            "description": "Total task count"
           },
           "pending": {
             "type": "integer",
-            "description": "等待中的任务数"
+            "description": "Number of pending tasks"
           },
           "processing": {
             "type": "integer",
-            "description": "处理中的任务数"
+            "description": "Number of processing tasks"
           },
           "tasks": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TaskInfo"
             },
-            "description": "任务列表"
+            "description": "Task list"
           }
         },
         "required": [
@@ -835,27 +835,27 @@
       },
       "DuplicateTaskError": {
         "type": "object",
-        "description": "重复任务错误响应",
+        "description": "Duplicate task error response",
         "properties": {
           "error": {
             "type": "string",
             "example": "duplicate_task",
-            "description": "错误类型"
+            "description": "Error type"
           },
           "message": {
             "type": "string",
-            "example": "股票 600519 正在分析中",
-            "description": "错误信息"
+            "example": "Stock 600519 is being analyzed",
+            "description": "Error message"
           },
           "stock_code": {
             "type": "string",
             "example": "600519",
-            "description": "股票代码"
+            "description": "Stock code"
           },
           "existing_task_id": {
             "type": "string",
             "example": "abc123def456",
-            "description": "已存在的任务 ID"
+            "description": "Existing task ID"
           }
         },
         "required": [
@@ -870,7 +870,7 @@
         "properties": {
           "total": {
             "type": "integer",
-            "description": "总记录数"
+            "description": "Total record count"
           },
           "page": {
             "type": "integer"
@@ -894,19 +894,19 @@
       },
       "NewsIntelItem": {
         "type": "object",
-        "description": "新闻情报条目",
+        "description": "News intelligence item",
         "properties": {
           "title": {
             "type": "string",
-            "description": "新闻标题"
+            "description": "News title"
           },
           "snippet": {
             "type": "string",
-            "description": "新闻摘要（最多50字）"
+            "description": "News summary (max 50 characters)"
           },
           "url": {
             "type": "string",
-            "description": "新闻链接"
+            "description": "News link"
           }
         },
         "required": [
@@ -916,18 +916,18 @@
       },
       "NewsIntelResponse": {
         "type": "object",
-        "description": "新闻情报响应",
+        "description": "News intelligence response",
         "properties": {
           "total": {
             "type": "integer",
-            "description": "新闻条数"
+            "description": "News count"
           },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NewsIntelItem"
             },
-            "description": "新闻列表"
+            "description": "News list"
           }
         },
         "required": [
@@ -937,7 +937,7 @@
       },
       "HistoryItem": {
         "type": "object",
-        "description": "历史记录摘要（列表展示用）",
+        "description": "History record summary (for list display)",
         "properties": {
           "query_id": {
             "type": "string"
@@ -972,11 +972,11 @@
       },
       "AnalysisReport": {
         "type": "object",
-        "description": "完整分析报告",
+        "description": "Full analysis report",
         "properties": {
           "meta": {
             "type": "object",
-            "description": "元信息",
+            "description": "Metadata",
             "properties": {
               "query_id": {
                 "type": "string"
@@ -998,74 +998,74 @@
           },
           "summary": {
             "type": "object",
-            "description": "概览区（首屏展示）",
+            "description": "Overview section (first screen display)",
             "properties": {
               "analysis_summary": {
                 "type": "string",
-                "description": "关键结论"
+                "description": "Key conclusions"
               },
               "operation_advice": {
                 "type": "string",
-                "description": "操作建议"
+                "description": "Operation advice"
               },
               "trend_prediction": {
                 "type": "string",
-                "description": "趋势预测"
+                "description": "Trend prediction"
               },
               "sentiment_score": {
                 "type": "integer",
-                "description": "情绪评分 (0-100)"
+                "description": "Sentiment score (0-100)"
               },
               "sentiment_label": {
                 "type": "string",
-                "description": "情绪标签",
+                "description": "Sentiment label",
                 "enum": [
-                  "极度悲观",
-                  "悲观",
-                  "中性",
-                  "乐观",
-                  "极度乐观"
+                  "Extremely Bearish",
+                  "Bearish",
+                  "Neutral",
+                  "Bullish",
+                  "Extremely Bullish"
                 ]
               }
             }
           },
           "strategy": {
             "type": "object",
-            "description": "策略点位区",
+            "description": "Strategy price levels section",
             "properties": {
               "ideal_buy": {
                 "type": "string",
-                "description": "理想买入价"
+                "description": "Ideal buy price"
               },
               "secondary_buy": {
                 "type": "string",
-                "description": "第二买入价"
+                "description": "Secondary buy price"
               },
               "stop_loss": {
                 "type": "string",
-                "description": "止损价"
+                "description": "Stop loss price"
               },
               "take_profit": {
                 "type": "string",
-                "description": "止盈价"
+                "description": "Take profit price"
               }
             }
           },
           "details": {
             "type": "object",
-            "description": "详情区（可折叠）",
+            "description": "Details section (collapsible)",
             "properties": {
               "news_content": {
                 "type": "string",
-                "description": "新闻摘要"
+                "description": "News summary"
               },
               "raw_result": {
                 "type": "object",
-                "description": "原始分析结果（JSON）"
+                "description": "Raw analysis result (JSON)"
               },
               "context_snapshot": {
                 "type": "object",
-                "description": "分析时上下文快照（JSON）"
+                "description": "Context snapshot at analysis time (JSON)"
               }
             }
           }
@@ -1077,7 +1077,7 @@
       },
       "StockQuote": {
         "type": "object",
-        "description": "股票实时行情",
+        "description": "Stock realtime quote",
         "properties": {
           "stock_code": {
             "type": "string"
@@ -1090,11 +1090,11 @@
           },
           "change": {
             "type": "number",
-            "description": "涨跌额"
+            "description": "Price change amount"
           },
           "change_percent": {
             "type": "number",
-            "description": "涨跌幅 (%)"
+            "description": "Price change percentage (%)"
           },
           "open": {
             "type": "number"
@@ -1110,11 +1110,11 @@
           },
           "volume": {
             "type": "number",
-            "description": "成交量（股）"
+            "description": "Volume (shares)"
           },
           "amount": {
             "type": "number",
-            "description": "成交额（元）"
+            "description": "Turnover (currency)"
           },
           "update_time": {
             "type": "string",
@@ -1128,21 +1128,21 @@
       },
       "SystemConfigFieldSchema": {
         "type": "object",
-        "description": "系统配置字段元数据",
+        "description": "System configuration field metadata",
         "properties": {
           "key": {
             "type": "string",
-            "description": "配置键名（ENV 变量）",
+            "description": "Configuration key name (ENV variable)",
             "example": "GEMINI_API_KEY"
           },
           "title": {
             "type": "string",
-            "description": "前端展示标题",
+            "description": "Frontend display title",
             "example": "Gemini API Key"
           },
           "description": {
             "type": "string",
-            "description": "字段说明"
+            "description": "Field description"
           },
           "category": {
             "type": "string",
@@ -1155,7 +1155,7 @@
               "backtest",
               "uncategorized"
             ],
-            "description": "分类"
+            "description": "Category"
           },
           "data_type": {
             "type": "string",
@@ -1180,7 +1180,7 @@
               "switch",
               "time"
             ],
-            "description": "前端控件建议"
+            "description": "Suggested frontend control"
           },
           "is_sensitive": {
             "type": "boolean"
@@ -1200,11 +1200,11 @@
             "items": {
               "type": "string"
             },
-            "description": "可选值列表（用于 select）"
+            "description": "Available options list (for select controls)"
           },
           "validation": {
             "type": "object",
-            "description": "校验规则定义（min/max/regex/enum/custom）"
+            "description": "Validation rule definition (min/max/regex/enum/custom)"
           },
           "display_order": {
             "type": "integer"
@@ -1223,7 +1223,7 @@
       },
       "SystemConfigCategorySchema": {
         "type": "object",
-        "description": "配置分类元数据",
+        "description": "Configuration category metadata",
         "properties": {
           "category": {
             "type": "string"
@@ -1253,7 +1253,7 @@
       },
       "SystemConfigSchemaResponse": {
         "type": "object",
-        "description": "配置元数据响应",
+        "description": "Configuration metadata response",
         "properties": {
           "schema_version": {
             "type": "string",
@@ -1273,18 +1273,18 @@
       },
       "SystemConfigItem": {
         "type": "object",
-        "description": "系统配置项（含脱敏显示值）",
+        "description": "System configuration item (with masked display value)",
         "properties": {
           "key": {
             "type": "string"
           },
           "value": {
             "type": "string",
-            "description": "当前配置值（敏感字段返回真实值）"
+            "description": "Current configuration value (sensitive fields return actual values)"
           },
           "raw_value_exists": {
             "type": "boolean",
-            "description": "敏感字段是否存在真实值（不返回真实值）"
+            "description": "Whether an actual value exists for the sensitive field (actual value not returned)"
           },
           "is_masked": {
             "type": "boolean"
@@ -1302,11 +1302,11 @@
       },
       "SystemConfigResponse": {
         "type": "object",
-        "description": "系统配置读取响应",
+        "description": "System configuration read response",
         "properties": {
           "config_version": {
             "type": "string",
-            "description": "配置版本（用于乐观锁）",
+            "description": "Configuration version (for optimistic locking)",
             "example": "2026-02-09T13:20:31Z:sha256:4f9a..."
           },
           "mask_token": {
@@ -1332,7 +1332,7 @@
       },
       "SystemConfigUpdateItem": {
         "type": "object",
-        "description": "配置更新项",
+        "description": "Configuration update item",
         "properties": {
           "key": {
             "type": "string",
@@ -1340,7 +1340,7 @@
           },
           "value": {
             "type": "string",
-            "description": "字段新值；若敏感字段传入掩码 token 则表示保持原值"
+            "description": "New field value; if a sensitive field submits the mask token, the original value is preserved"
           }
         },
         "required": [
@@ -1350,7 +1350,7 @@
       },
       "UpdateSystemConfigRequest": {
         "type": "object",
-        "description": "系统配置更新请求",
+        "description": "System configuration update request",
         "properties": {
           "config_version": {
             "type": "string"
@@ -1378,7 +1378,7 @@
       },
       "UpdateSystemConfigResponse": {
         "type": "object",
-        "description": "系统配置更新结果",
+        "description": "System configuration update result",
         "properties": {
           "success": {
             "type": "boolean"
@@ -1419,7 +1419,7 @@
       },
       "ValidateSystemConfigRequest": {
         "type": "object",
-        "description": "配置校验请求",
+        "description": "Configuration validation request",
         "properties": {
           "items": {
             "type": "array",
@@ -1435,7 +1435,7 @@
       },
       "ConfigValidationIssue": {
         "type": "object",
-        "description": "配置校验问题",
+        "description": "Configuration validation issue",
         "properties": {
           "key": {
             "type": "string"
@@ -1470,7 +1470,7 @@
       },
       "ValidateSystemConfigResponse": {
         "type": "object",
-        "description": "配置校验结果",
+        "description": "Configuration validation result",
         "properties": {
           "valid": {
             "type": "boolean"
@@ -1489,7 +1489,7 @@
       },
       "SystemConfigValidationErrorResponse": {
         "type": "object",
-        "description": "配置更新校验失败响应",
+        "description": "Configuration update validation failure response",
         "properties": {
           "error": {
             "type": "string",
@@ -1513,7 +1513,7 @@
       },
       "SystemConfigConflictResponse": {
         "type": "object",
-        "description": "配置版本冲突响应",
+        "description": "Configuration version conflict response",
         "properties": {
           "error": {
             "type": "string",
@@ -1537,15 +1537,15 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "错误类型"
+            "description": "Error type"
           },
           "message": {
             "type": "string",
-            "description": "错误详情"
+            "description": "Error details"
           },
           "detail": {
             "type": "object",
-            "description": "附加错误信息"
+            "description": "Additional error information"
           }
         },
         "required": [

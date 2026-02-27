@@ -51,16 +51,16 @@ def _make_mock_adapter():
 
 
 SAMPLE_DASHBOARD = {
-    "stock_name": "贵州茅台",
+    "stock_name": "Kweichow Moutai",
     "sentiment_score": 75,
-    "trend_prediction": "看多",
-    "operation_advice": "持有",
+    "trend_prediction": "Bullish",
+    "operation_advice": "Hold",
     "decision_type": "hold",
-    "confidence_level": "中",
+    "confidence_level": "Medium",
     "dashboard": {
         "core_conclusion": {
-            "one_sentence": "茅台近期震荡走强",
-            "signal_type": "🟡持有观望",
+            "one_sentence": "Moutai recently oscillating upward",
+            "signal_type": "Hold and observe",
         },
     },
     "analysis_summary": "Overall bullish trend",

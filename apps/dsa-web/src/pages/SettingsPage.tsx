@@ -60,15 +60,15 @@ const SettingsPage: React.FC = () => {
       <header className="mb-4 rounded-2xl border border-white/8 bg-card/80 p-4 backdrop-blur-sm">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-xl font-semibold text-white">系统设置</h1>
+            <h1 className="text-xl font-semibold text-white">System Settings</h1>
             <p className="text-sm text-secondary">
-              默认使用 .env 中的配置
+              Using .env configuration by default
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn-secondary" onClick={() => void load()} disabled={isLoading || isSaving}>
-              重置
+              Reset
             </button>
             <button
               type="button"
@@ -76,7 +76,7 @@ const SettingsPage: React.FC = () => {
               onClick={() => void save()}
               disabled={!hasDirty || isSaving || isLoading}
             >
-              {isSaving ? '保存中...' : `保存配置${dirtyCount ? ` (${dirtyCount})` : ''}`}
+              {isSaving ? 'Saving...' : `Save Settings${dirtyCount ? ` (${dirtyCount})` : ''}`}
             </button>
           </div>
         </div>
@@ -84,9 +84,9 @@ const SettingsPage: React.FC = () => {
         {saveError ? (
           <SettingsAlert
             className="mt-3"
-            title="保存失败"
+            title="Save Failed"
             message={saveError}
-            actionLabel={retryAction === 'save' ? '重试保存' : undefined}
+            actionLabel={retryAction === 'save' ? 'Retry Save' : undefined}
             onAction={retryAction === 'save' ? () => void retry() : undefined}
           />
         ) : null}
@@ -94,9 +94,9 @@ const SettingsPage: React.FC = () => {
 
       {loadError ? (
         <SettingsAlert
-          title="加载设置失败"
+          title="Failed to Load Settings"
           message={loadError}
-          actionLabel={retryAction === 'load' ? '重试加载' : '重新加载'}
+          actionLabel={retryAction === 'load' ? 'Retry Loading' : 'Reload'}
           onAction={() => void retry()}
           className="mb-4"
         />
@@ -107,7 +107,7 @@ const SettingsPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
           <aside className="rounded-2xl border border-white/8 bg-card/60 p-3 backdrop-blur-sm">
-            <p className="mb-2 text-xs uppercase tracking-wide text-muted">配置分类</p>
+            <p className="mb-2 text-xs uppercase tracking-wide text-muted">Configuration Categories</p>
             <div className="space-y-2">
               {categories.map((category) => {
                 const isActive = category.category === activeCategory;
@@ -169,7 +169,7 @@ const SettingsPage: React.FC = () => {
               ))
             ) : (
               <div className="rounded-xl border border-white/8 bg-elevated/40 p-5 text-sm text-secondary">
-                当前分类下暂无配置项。
+                No configuration items in this category.
               </div>
             )}
           </section>
@@ -179,7 +179,7 @@ const SettingsPage: React.FC = () => {
       {toast ? (
         <div className="fixed bottom-5 right-5 z-50 w-[320px] max-w-[calc(100vw-24px)]">
           <SettingsAlert
-            title={toast.type === 'success' ? '操作成功' : '操作失败'}
+            title={toast.type === 'success' ? 'Success' : 'Failed'}
             message={toast.message}
             variant={toast.type === 'success' ? 'success' : 'error'}
           />

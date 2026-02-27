@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-A股自选股智能分析系统 - 配置管理模块
+A-Share Watchlist Intelligent Analysis System - Configuration Management Module
 ===================================
 
-职责：
-1. 使用单例模式管理全局配置
-2. 从 .env 文件加载敏感配置
-3. 提供类型安全的配置访问接口
+Responsibilities:
+1. Use singleton pattern to manage global configuration
+2. Load sensitive configuration from .env file
+3. Provide type-safe configuration access interface
 """
 
 import os
@@ -40,351 +40,352 @@ def setup_env(override: bool = False):
 @dataclass
 class Config:
     """
-    系统配置类 - 单例模式
-    
-    设计说明：
-    - 使用 dataclass 简化配置属性定义
-    - 所有配置项从环境变量读取，支持默认值
-    - 类方法 get_instance() 实现单例访问
+    System configuration class - Singleton pattern
+
+    Design notes:
+    - Uses dataclass to simplify configuration property definitions
+    - All configuration items are read from environment variables with default values
+    - Class method get_instance() implements singleton access
     """
-    
-    # === 自选股配置 ===
+
+    # === Watchlist configuration ===
     stock_list: List[str] = field(default_factory=list)
 
-    # === 飞书云文档配置 ===
+    # === Feishu Cloud Document configuration ===
     feishu_app_id: Optional[str] = None
     feishu_app_secret: Optional[str] = None
-    feishu_folder_token: Optional[str] = None  # 目标文件夹 Token
+    feishu_folder_token: Optional[str] = None  # Target folder Token
 
-    # === 数据源 API Token ===
+    # === Data source API Token ===
     tushare_token: Optional[str] = None
-    
-    # === AI 分析配置 ===
+
+    # === AI Analysis configuration ===
     gemini_api_key: Optional[str] = None
-    gemini_model: str = "gemini-3-flash-preview"  # 主模型
-    gemini_model_fallback: str = "gemini-2.5-flash"  # 备选模型
-    gemini_temperature: float = 0.7  # 温度参数（0.0-2.0，控制输出随机性，默认0.7）
+    gemini_model: str = "gemini-3-flash-preview"  # Primary model
+    gemini_model_fallback: str = "gemini-2.5-flash"  # Fallback model
+    gemini_temperature: float = 0.7  # Temperature parameter (0.0-2.0, controls output randomness, default 0.7)
 
-    # Gemini API 请求配置（防止 429 限流）
-    gemini_request_delay: float = 2.0  # 请求间隔（秒）
-    gemini_max_retries: int = 5  # 最大重试次数
-    gemini_retry_delay: float = 5.0  # 重试基础延时（秒）
+    # Gemini API request configuration (prevent 429 rate limiting)
+    gemini_request_delay: float = 2.0  # Request interval (seconds)
+    gemini_max_retries: int = 5  # Maximum retry count
+    gemini_retry_delay: float = 5.0  # Retry base delay (seconds)
 
-    # Anthropic Claude API（备选，当 Gemini 不可用时使用）
+    # Anthropic Claude API (fallback, used when Gemini is unavailable)
     anthropic_api_key: Optional[str] = None
     anthropic_model: str = "claude-3-5-sonnet-20241022"  # Claude model name
     anthropic_temperature: float = 0.7  # Anthropic temperature (0.0-1.0, default 0.7)
     anthropic_max_tokens: int = 8192  # Max tokens for Anthropic responses
 
-    # OpenAI 兼容 API（备选，当 Gemini/Anthropic 不可用时使用）
+    # OpenAI compatible API (fallback, used when Gemini/Anthropic are unavailable)
     openai_api_key: Optional[str] = None
-    openai_base_url: Optional[str] = None  # 如: https://api.openai.com/v1
-    openai_model: str = "gpt-4o-mini"  # OpenAI 兼容模型名称
-    openai_vision_model: Optional[str] = None  # Vision 专用模型（可选，不配置则用 openai_model；部分模型如 DeepSeek 不支持图像）
-    openai_temperature: float = 0.7  # OpenAI 温度参数（0.0-2.0，默认0.7）
+    openai_base_url: Optional[str] = None  # e.g.: https://api.openai.com/v1
+    openai_model: str = "gpt-4o-mini"  # OpenAI compatible model name
+    openai_vision_model: Optional[str] = None  # Vision-specific model (optional; if not configured, uses openai_model; some models like DeepSeek don't support images)
+    openai_temperature: float = 0.7  # OpenAI temperature parameter (0.0-2.0, default 0.7)
 
-    # === 搜索引擎配置（支持多 Key 负载均衡）===
+    # === Search engine configuration (supports multi-key load balancing) ===
     bocha_api_keys: List[str] = field(default_factory=list)  # Bocha API Keys
     tavily_api_keys: List[str] = field(default_factory=list)  # Tavily API Keys
     brave_api_keys: List[str] = field(default_factory=list)  # Brave Search API Keys
     serpapi_keys: List[str] = field(default_factory=list)  # SerpAPI Keys
 
-    # === 新闻与分析筛选配置 ===
-    news_max_age_days: int = 3   # 新闻最大时效（天）
-    bias_threshold: float = 5.0  # 乖离率阈值（%），超过此值提示不追高
+    # === News and analysis filtering configuration ===
+    news_max_age_days: int = 3   # Maximum news age (days)
+    bias_threshold: float = 5.0  # Deviation rate threshold (%), warns against chasing highs when exceeded
 
-    # === Agent 模式配置 ===
+    # === Agent mode configuration ===
     agent_mode: bool = False
     agent_max_steps: int = 10
     agent_skills: List[str] = field(default_factory=list)
     agent_strategy_dir: Optional[str] = None
 
-    # === 通知配置（可同时配置多个，全部推送）===
-    
-    # 企业微信 Webhook
+    # === Notification configuration (multiple channels can be configured simultaneously) ===
+
+    # WeCom (Enterprise WeChat) Webhook
     wechat_webhook_url: Optional[str] = None
-    
-    # 飞书 Webhook
+
+    # Feishu Webhook
     feishu_webhook_url: Optional[str] = None
-    
-    # Telegram 配置（需要同时配置 Bot Token 和 Chat ID）
-    telegram_bot_token: Optional[str] = None  # Bot Token（@BotFather 获取）
+
+    # Telegram configuration (both Bot Token and Chat ID are required)
+    telegram_bot_token: Optional[str] = None  # Bot Token (obtained from @BotFather)
     telegram_chat_id: Optional[str] = None  # Chat ID
     telegram_message_thread_id: Optional[str] = None  # Topic ID (Message Thread ID) for groups
-    
-    # 邮件配置（只需邮箱和授权码，SMTP 自动识别）
-    email_sender: Optional[str] = None  # 发件人邮箱
-    email_sender_name: str = "daily_stock_analysis股票分析助手"  # 发件人显示名称
-    email_password: Optional[str] = None  # 邮箱密码/授权码
-    email_receivers: List[str] = field(default_factory=list)  # 收件人列表（留空则发给自己）
+
+    # Email configuration (only email and auth code needed, SMTP auto-detected)
+    email_sender: Optional[str] = None  # Sender email address
+    email_sender_name: str = "daily_stock_analysis Stock Analysis Assistant"  # Sender display name
+    email_password: Optional[str] = None  # Email password/auth code
+    email_receivers: List[str] = field(default_factory=list)  # Recipient list (sends to self if empty)
 
     # Stock-to-email group routing (Issue #268): STOCK_GROUP_N + EMAIL_GROUP_N
     # When configured, each group's report is sent to that group's emails only.
     stock_email_groups: List[Tuple[List[str], List[str]]] = field(default_factory=list)
 
-    # Pushover 配置（手机/桌面推送通知）
-    pushover_user_key: Optional[str] = None  # 用户 Key（https://pushover.net 获取）
-    pushover_api_token: Optional[str] = None  # 应用 API Token
-    
-    # 自定义 Webhook（支持多个，逗号分隔）
-    # 适用于：钉钉、Discord、Slack、自建服务等任意支持 POST JSON 的 Webhook
-    custom_webhook_urls: List[str] = field(default_factory=list)
-    custom_webhook_bearer_token: Optional[str] = None  # Bearer Token（用于需要认证的 Webhook）
-    webhook_verify_ssl: bool = True  # Webhook HTTPS 证书校验，false 可支持自签名（有 MITM 风险）
+    # Pushover configuration (mobile/desktop push notifications)
+    pushover_user_key: Optional[str] = None  # User Key (from https://pushover.net)
+    pushover_api_token: Optional[str] = None  # Application API Token
 
-    # Discord 通知配置
+    # Custom Webhook (supports multiple, comma-separated)
+    # Applicable to: DingTalk, Discord, Slack, self-hosted services, or any webhook supporting POST JSON
+    custom_webhook_urls: List[str] = field(default_factory=list)
+    custom_webhook_bearer_token: Optional[str] = None  # Bearer Token (for webhooks requiring authentication)
+    webhook_verify_ssl: bool = True  # Webhook HTTPS certificate verification; false supports self-signed (MITM risk)
+
+    # Discord notification configuration
     discord_bot_token: Optional[str] = None  # Discord Bot Token
-    discord_main_channel_id: Optional[str] = None  # Discord 主频道 ID
+    discord_main_channel_id: Optional[str] = None  # Discord main channel ID
     discord_webhook_url: Optional[str] = None  # Discord Webhook URL
 
-    # AstrBot 通知配置
+    # AstrBot notification configuration
     astrbot_token: Optional[str] = None
     astrbot_url: Optional[str] = None
 
-    # 单股推送模式：每分析完一只股票立即推送，而不是汇总后推送
+    # Single stock push mode: push immediately after each stock analysis instead of batched
     single_stock_notify: bool = False
 
-    # 报告类型：simple(精简) 或 full(完整)
+    # Report type: simple or full
     report_type: str = "simple"
 
-    # 仅分析结果摘要：true 时只推送汇总，不含个股详情（Issue #262）
+    # Summary only mode: when true, only push summary without individual stock details (Issue #262)
     report_summary_only: bool = False
 
-    # PushPlus 推送配置
+    # PushPlus notification configuration
     pushplus_token: Optional[str] = None  # PushPlus Token
-    pushplus_topic: Optional[str] = None  # PushPlus 群组编码（一对多推送）
+    pushplus_topic: Optional[str] = None  # PushPlus group code (one-to-many push)
 
-    # Server酱3 推送配置
-    serverchan3_sendkey: Optional[str] = None  # Server酱3 SendKey
+    # ServerChan3 notification configuration
+    serverchan3_sendkey: Optional[str] = None  # ServerChan3 SendKey
 
-    # 分析间隔时间（秒）- 用于避免API限流
-    analysis_delay: float = 0.0  # 个股分析与大盘分析之间的延迟
+    # Analysis interval (seconds) - used to avoid API rate limiting
+    analysis_delay: float = 0.0  # Delay between individual stock and market analysis
 
     # Merge stock + market report into one notification (Issue #190)
     merge_email_notification: bool = False
 
-    # 消息长度限制（字节）- 超长自动分批发送
-    feishu_max_bytes: int = 20000  # 飞书限制约 20KB，默认 20000 字节
-    wechat_max_bytes: int = 4000   # 企业微信限制 4096 字节，默认 4000 字节
-    discord_max_words: int = 2000  # Discord 限制 2000 字，默认 2000 字
-    wechat_msg_type: str = "markdown"  # 企业微信消息类型，默认 markdown 类型
+    # Message length limits (bytes) - auto-splits when exceeded
+    feishu_max_bytes: int = 20000  # Feishu limit ~20KB, default 20000 bytes
+    wechat_max_bytes: int = 4000   # WeCom limit 4096 bytes, default 4000 bytes
+    discord_max_words: int = 2000  # Discord limit 2000 chars, default 2000 chars
+    wechat_msg_type: str = "markdown"  # WeCom message type, default markdown
 
-    # Markdown 转图片（Issue #289）：对不支持 Markdown 的渠道以图片发送
-    markdown_to_image_channels: List[str] = field(default_factory=list)  # 逗号分隔：telegram,wechat,custom,email
-    markdown_to_image_max_chars: int = 15000  # 超过此长度不转换，避免超大图片
+    # Markdown to image (Issue #289): send as image for channels that don't support Markdown
+    markdown_to_image_channels: List[str] = field(default_factory=list)  # Comma-separated: telegram,wechat,custom,email
+    markdown_to_image_max_chars: int = 15000  # Don't convert above this length to avoid oversized images
 
-    # === 数据库配置 ===
+    # === Database configuration ===
     database_path: str = "./data/stock_analysis.db"
 
-    # 是否保存分析上下文快照（用于历史回溯）
+    # Whether to save analysis context snapshots (for historical review)
     save_context_snapshot: bool = True
 
-    # === 回测配置 ===
+    # === Backtest configuration ===
     backtest_enabled: bool = True
     backtest_eval_window_days: int = 10
     backtest_min_age_days: int = 14
     backtest_engine_version: str = "v1"
     backtest_neutral_band_pct: float = 2.0
-    
-    # === 日志配置 ===
-    log_dir: str = "./logs"  # 日志文件目录
-    log_level: str = "INFO"  # 日志级别
-    
-    # === 系统配置 ===
-    max_workers: int = 3  # 低并发防封禁
+
+    # === Logging configuration ===
+    log_dir: str = "./logs"  # Log file directory
+    log_level: str = "INFO"  # Log level
+
+    # === System configuration ===
+    max_workers: int = 3  # Low concurrency to prevent bans
     debug: bool = False
-    http_proxy: Optional[str] = None  # HTTP 代理 (例如: http://127.0.0.1:10809)
-    https_proxy: Optional[str] = None # HTTPS 代理
-    
-    # === 定时任务配置 ===
-    schedule_enabled: bool = False            # 是否启用定时任务
-    schedule_time: str = "18:00"              # 每日推送时间（HH:MM 格式）
-    schedule_run_immediately: bool = True     # 启动时是否立即执行一次
-    run_immediately: bool = True              # 启动时是否立即执行一次（非定时模式）
-    market_review_enabled: bool = True        # 是否启用大盘复盘
-    # 大盘复盘市场区域：cn(A股)、us(美股)、both(两者)，us 适合仅关注美股的用户
+    http_proxy: Optional[str] = None  # HTTP proxy (e.g.: http://127.0.0.1:10809)
+    https_proxy: Optional[str] = None # HTTPS proxy
+
+    # === Scheduled task configuration ===
+    schedule_enabled: bool = False            # Whether to enable scheduled tasks
+    schedule_time: str = "18:00"              # Daily push time (HH:MM format)
+    schedule_run_immediately: bool = True     # Whether to run immediately on startup
+    run_immediately: bool = True              # Whether to run immediately on startup (non-scheduled mode)
+    market_review_enabled: bool = True        # Whether to enable market review
+    # Market review region: cn (A-share), us (US stocks), both; us is suitable for users focusing only on US stocks
     market_review_region: str = "cn"
-    # 交易日检查：默认启用，非交易日跳过执行；设为 false 或 --force-run 可强制执行（Issue #373）
+    # Trading day check: enabled by default, skips execution on non-trading days; set to false or --force-run to force execution (Issue #373)
     trading_day_check_enabled: bool = True
 
-    # === 实时行情增强数据配置 ===
-    # 实时行情开关（关闭后使用历史收盘价进行分析）
+    # === Realtime quote enhanced data configuration ===
+    # Realtime quote toggle (uses historical closing prices when disabled)
     enable_realtime_quote: bool = True
-    # 盘中实时技术面：启用时用实时价计算 MA/多头排列（Issue #234）；关闭则用昨日收盘
+    # Intraday realtime technicals: calculates MA/bullish alignment with realtime price when enabled (Issue #234); uses previous close when disabled
     enable_realtime_technical_indicators: bool = True
-    # 筹码分布开关（该接口不稳定，云端部署建议关闭）
+    # Chip distribution toggle (unstable API, recommended to disable for cloud deployments)
     enable_chip_distribution: bool = True
-    # 东财接口补丁开关
+    # Eastmoney API patch toggle
     enable_eastmoney_patch: bool = False
-    # 实时行情数据源优先级（逗号分隔）
-    # 推荐顺序：tencent > akshare_sina > efinance > akshare_em > tushare
-    # - tencent: 腾讯财经，有量比/换手率/市盈率等，单股查询稳定（推荐）
-    # - akshare_sina: 新浪财经，基本行情稳定，但无量比
-    # - efinance/akshare_em: 东财全量接口，数据最全但容易被封
-    # - tushare: Tushare Pro，需要2000积分，数据全面（付费用户可优先使用）
+    # Realtime quote data source priority (comma-separated)
+    # Recommended order: tencent > akshare_sina > efinance > akshare_em > tushare
+    # - tencent: Tencent Finance, has volume ratio/turnover/P/E etc., stable for single stock queries (recommended)
+    # - akshare_sina: Sina Finance, stable basic quotes but no volume ratio
+    # - efinance/akshare_em: Eastmoney full API, most data but easily blocked
+    # - tushare: Tushare Pro, requires 2000 points, full data (paid users can prioritize)
     realtime_source_priority: str = "tencent,akshare_sina,efinance,akshare_em"
-    # 实时行情缓存时间（秒）
+    # Realtime quote cache TTL (seconds)
     realtime_cache_ttl: int = 600
-    # 熔断器冷却时间（秒）
+    # Circuit breaker cooldown (seconds)
     circuit_breaker_cooldown: int = 300
 
-    # Discord 机器人状态
-    discord_bot_status: str = "A股智能分析 | /help"
+    # Discord bot status
+    discord_bot_status: str = "A-Share Smart Analysis | /help"
 
-    # === 流控配置（防封禁关键参数）===
-    # Akshare 请求间隔范围（秒）
+    # === Rate limiting configuration (key anti-ban parameters) ===
+    # Akshare request interval range (seconds)
     akshare_sleep_min: float = 2.0
     akshare_sleep_max: float = 5.0
-    
-    # Tushare 每分钟最大请求数（免费配额）
+
+    # Tushare maximum requests per minute (free quota)
     tushare_rate_limit_per_minute: int = 80
-    
-    # 重试配置
+
+    # Retry configuration
     max_retries: int = 3
     retry_base_delay: float = 1.0
     retry_max_delay: float = 30.0
-    
-    # === WebUI 配置 ===
+
+    # === WebUI configuration ===
     webui_enabled: bool = False
     webui_host: str = "127.0.0.1"
     webui_port: int = 8000
-    
-    # === 机器人配置 ===
-    bot_enabled: bool = True              # 是否启用机器人功能
-    bot_command_prefix: str = "/"         # 命令前缀
-    bot_rate_limit_requests: int = 10     # 频率限制：窗口内最大请求数
-    bot_rate_limit_window: int = 60       # 频率限制：窗口时间（秒）
-    bot_admin_users: List[str] = field(default_factory=list)  # 管理员用户 ID 列表
-    
-    # 飞书机器人（事件订阅）- 已有 feishu_app_id, feishu_app_secret
-    feishu_verification_token: Optional[str] = None  # 事件订阅验证 Token
-    feishu_encrypt_key: Optional[str] = None         # 消息加密密钥（可选）
-    feishu_stream_enabled: bool = False              # 是否启用 Stream 长连接模式（无需公网IP）
-    
-    # 钉钉机器人
-    dingtalk_app_key: Optional[str] = None      # 应用 AppKey
-    dingtalk_app_secret: Optional[str] = None   # 应用 AppSecret
-    dingtalk_stream_enabled: bool = False       # 是否启用 Stream 模式（无需公网IP）
-    
-    # 企业微信机器人（回调模式）
-    wecom_corpid: Optional[str] = None              # 企业 ID
-    wecom_token: Optional[str] = None               # 回调 Token
-    wecom_encoding_aes_key: Optional[str] = None    # 消息加解密密钥
-    wecom_agent_id: Optional[str] = None            # 应用 AgentId
-    
-    # Telegram 机器人 - 已有 telegram_bot_token, telegram_chat_id
-    telegram_webhook_secret: Optional[str] = None   # Webhook 密钥
-    
-    # Discord 机器人扩展配置
-    discord_bot_status: str = "A股智能分析 | /help"  # 机器人状态信息
-    
-    # 单例实例存储
+
+    # === Bot configuration ===
+    bot_enabled: bool = True              # Whether to enable bot functionality
+    bot_command_prefix: str = "/"         # Command prefix
+    bot_rate_limit_requests: int = 10     # Rate limit: max requests per window
+    bot_rate_limit_window: int = 60       # Rate limit: window duration (seconds)
+    bot_admin_users: List[str] = field(default_factory=list)  # Admin user ID list
+
+    # Feishu bot (event subscription) - uses existing feishu_app_id, feishu_app_secret
+    feishu_verification_token: Optional[str] = None  # Event subscription verification Token
+    feishu_encrypt_key: Optional[str] = None         # Message encryption key (optional)
+    feishu_stream_enabled: bool = False              # Whether to enable Stream long-connection mode (no public IP needed)
+
+    # DingTalk bot
+    dingtalk_app_key: Optional[str] = None      # Application AppKey
+    dingtalk_app_secret: Optional[str] = None   # Application AppSecret
+    dingtalk_stream_enabled: bool = False       # Whether to enable Stream mode (no public IP needed)
+
+    # WeCom bot (callback mode)
+    wecom_corpid: Optional[str] = None              # Enterprise ID
+    wecom_token: Optional[str] = None               # Callback Token
+    wecom_encoding_aes_key: Optional[str] = None    # Message encryption/decryption key
+    wecom_agent_id: Optional[str] = None            # Application AgentId
+
+    # Telegram bot - uses existing telegram_bot_token, telegram_chat_id
+    telegram_webhook_secret: Optional[str] = None   # Webhook secret
+
+    # Discord bot extended configuration
+    discord_bot_status: str = "A-Share Smart Analysis | /help"  # Bot status message
+
+    # Singleton instance storage
     _instance: Optional['Config'] = None
-    
+
     @classmethod
     def get_instance(cls) -> 'Config':
         """
-        获取配置单例实例
-        
-        单例模式确保：
-        1. 全局只有一个配置实例
-        2. 配置只从环境变量加载一次
-        3. 所有模块共享相同配置
+        Get singleton configuration instance
+
+        Singleton pattern ensures:
+        1. Only one configuration instance globally
+        2. Configuration is loaded from environment variables only once
+        3. All modules share the same configuration
         """
         if cls._instance is None:
             cls._instance = cls._load_from_env()
         return cls._instance
-    
+
     @classmethod
     def _load_from_env(cls) -> 'Config':
         """
-        从 .env 文件加载配置
-        
-        加载优先级：
-        1. 系统环境变量
-        2. .env 文件
-        3. 代码中的默认值
+        Load configuration from .env file
+
+        Loading priority:
+        1. System environment variables
+        2. .env file
+        3. Default values in code
         """
-        # 确保环境变量已加载
+        # Ensure environment variables are loaded
         setup_env()
 
-        # === 智能代理配置 (关键修复) ===
-        # 如果配置了代理，自动设置 NO_PROXY 以排除国内数据源，避免行情获取失败
+        # === Smart proxy configuration (critical fix) ===
+        # If proxy is configured, automatically set NO_PROXY to exclude domestic data sources,
+        # preventing quote fetching failures
         http_proxy = os.getenv('HTTP_PROXY') or os.getenv('http_proxy')
         if http_proxy:
-            # 国内金融数据源域名列表
+            # Domestic financial data source domain list
             domestic_domains = [
-                'eastmoney.com',   # 东方财富 (Efinance/Akshare)
-                'sina.com.cn',     # 新浪财经 (Akshare)
-                '163.com',         # 网易财经 (Akshare)
+                'eastmoney.com',   # Eastmoney (Efinance/Akshare)
+                'sina.com.cn',     # Sina Finance (Akshare)
+                '163.com',         # NetEase Finance (Akshare)
                 'tushare.pro',     # Tushare
                 'baostock.com',    # Baostock
-                'sse.com.cn',      # 上交所
-                'szse.cn',         # 深交所
-                'csindex.com.cn',  # 中证指数
-                'cninfo.com.cn',   # 巨潮资讯
+                'sse.com.cn',      # Shanghai Stock Exchange
+                'szse.cn',         # Shenzhen Stock Exchange
+                'csindex.com.cn',  # CSI Index
+                'cninfo.com.cn',   # CNINFO
                 'localhost',
                 '127.0.0.1'
             ]
 
-            # 获取现有的 no_proxy
+            # Get existing no_proxy
             current_no_proxy = os.getenv('NO_PROXY') or os.getenv('no_proxy') or ''
             existing_domains = current_no_proxy.split(',') if current_no_proxy else []
 
-            # 合并去重
+            # Merge and deduplicate
             final_domains = list(set(existing_domains + domestic_domains))
             final_no_proxy = ','.join(filter(None, final_domains))
 
-            # 设置环境变量 (requests/urllib3/aiohttp 都会遵守此设置)
+            # Set environment variables (requests/urllib3/aiohttp all respect this setting)
             os.environ['NO_PROXY'] = final_no_proxy
             os.environ['no_proxy'] = final_no_proxy
 
-            # 确保 HTTP_PROXY 也被正确设置（以防仅在 .env 中定义但未导出）
+            # Ensure HTTP_PROXY is also correctly set (in case only defined in .env but not exported)
             os.environ['HTTP_PROXY'] = http_proxy
             os.environ['http_proxy'] = http_proxy
 
-            # HTTPS_PROXY 同理
+            # Same for HTTPS_PROXY
             https_proxy = os.getenv('HTTPS_PROXY') or os.getenv('https_proxy')
             if https_proxy:
                 os.environ['HTTPS_PROXY'] = https_proxy
                 os.environ['https_proxy'] = https_proxy
 
-        
-        # 解析自选股列表（逗号分隔，统一为大写 Issue #355）
+
+        # Parse watchlist (comma-separated, normalized to uppercase Issue #355)
         stock_list_str = os.getenv('STOCK_LIST', '')
         stock_list = [
             (c or "").strip().upper()
             for c in stock_list_str.split(',')
             if (c or "").strip()
         ]
-        
-        # 如果没有配置，使用默认的示例股票
+
+        # If not configured, use default example stocks
         if not stock_list:
             stock_list = ['600519', '000001', '300750']
-        
-        # 解析搜索引擎 API Keys（支持多个 key，逗号分隔）
+
+        # Parse search engine API Keys (supports multiple keys, comma-separated)
         bocha_keys_str = os.getenv('BOCHA_API_KEYS', '')
         bocha_api_keys = [k.strip() for k in bocha_keys_str.split(',') if k.strip()]
-        
+
         tavily_keys_str = os.getenv('TAVILY_API_KEYS', '')
         tavily_api_keys = [k.strip() for k in tavily_keys_str.split(',') if k.strip()]
-        
+
         serpapi_keys_str = os.getenv('SERPAPI_API_KEYS', '')
         serpapi_keys = [k.strip() for k in serpapi_keys_str.split(',') if k.strip()]
 
         brave_keys_str = os.getenv('BRAVE_API_KEYS', '')
         brave_api_keys = [k.strip() for k in brave_keys_str.split(',') if k.strip()]
 
-        # 企微消息类型与最大字节数逻辑
+        # WeCom message type and max bytes logic
         wechat_msg_type = os.getenv('WECHAT_MSG_TYPE', 'markdown')
         wechat_msg_type_lower = wechat_msg_type.lower()
         wechat_max_bytes_env = os.getenv('WECHAT_MAX_BYTES')
         if wechat_max_bytes_env not in (None, ''):
             wechat_max_bytes = int(wechat_max_bytes_env)
         else:
-            # 未显式配置时，根据消息类型选择默认字节数
+            # When not explicitly configured, choose default bytes based on message type
             wechat_max_bytes = 2048 if wechat_msg_type_lower == 'text' else 4000
-        
+
         return cls(
             stock_list=stock_list,
             feishu_app_id=os.getenv('FEISHU_APP_ID'),
@@ -431,7 +432,7 @@ class Config:
             telegram_chat_id=os.getenv('TELEGRAM_CHAT_ID'),
             telegram_message_thread_id=os.getenv('TELEGRAM_MESSAGE_THREAD_ID'),
             email_sender=os.getenv('EMAIL_SENDER'),
-            email_sender_name=os.getenv('EMAIL_SENDER_NAME', 'daily_stock_analysis股票分析助手'),
+            email_sender_name=os.getenv('EMAIL_SENDER_NAME', 'daily_stock_analysis Stock Analysis Assistant'),
             email_password=os.getenv('EMAIL_PASSWORD'),
             email_receivers=[r.strip() for r in os.getenv('EMAIL_RECEIVERS', '').split(',') if r.strip()],
             stock_email_groups=cls._parse_stock_email_groups(),
@@ -488,47 +489,47 @@ class Config:
             webui_enabled=os.getenv('WEBUI_ENABLED', 'false').lower() == 'true',
             webui_host=os.getenv('WEBUI_HOST', '127.0.0.1'),
             webui_port=int(os.getenv('WEBUI_PORT', '8000')),
-            # 机器人配置
+            # Bot configuration
             bot_enabled=os.getenv('BOT_ENABLED', 'true').lower() == 'true',
             bot_command_prefix=os.getenv('BOT_COMMAND_PREFIX', '/'),
             bot_rate_limit_requests=int(os.getenv('BOT_RATE_LIMIT_REQUESTS', '10')),
             bot_rate_limit_window=int(os.getenv('BOT_RATE_LIMIT_WINDOW', '60')),
             bot_admin_users=[u.strip() for u in os.getenv('BOT_ADMIN_USERS', '').split(',') if u.strip()],
-            # 飞书机器人
+            # Feishu bot
             feishu_verification_token=os.getenv('FEISHU_VERIFICATION_TOKEN'),
             feishu_encrypt_key=os.getenv('FEISHU_ENCRYPT_KEY'),
             feishu_stream_enabled=os.getenv('FEISHU_STREAM_ENABLED', 'false').lower() == 'true',
-            # 钉钉机器人
+            # DingTalk bot
             dingtalk_app_key=os.getenv('DINGTALK_APP_KEY'),
             dingtalk_app_secret=os.getenv('DINGTALK_APP_SECRET'),
             dingtalk_stream_enabled=os.getenv('DINGTALK_STREAM_ENABLED', 'false').lower() == 'true',
-            # 企业微信机器人
+            # WeCom bot
             wecom_corpid=os.getenv('WECOM_CORPID'),
             wecom_token=os.getenv('WECOM_TOKEN'),
             wecom_encoding_aes_key=os.getenv('WECOM_ENCODING_AES_KEY'),
             wecom_agent_id=os.getenv('WECOM_AGENT_ID'),
             # Telegram
             telegram_webhook_secret=os.getenv('TELEGRAM_WEBHOOK_SECRET'),
-            # Discord 机器人扩展配置
-            discord_bot_status=os.getenv('DISCORD_BOT_STATUS', 'A股智能分析 | /help'),
-            # 实时行情增强数据配置
+            # Discord bot extended configuration
+            discord_bot_status=os.getenv('DISCORD_BOT_STATUS', 'A-Share Smart Analysis | /help'),
+            # Realtime quote enhanced data configuration
             enable_realtime_quote=os.getenv('ENABLE_REALTIME_QUOTE', 'true').lower() == 'true',
             enable_realtime_technical_indicators=os.getenv(
                 'ENABLE_REALTIME_TECHNICAL_INDICATORS', 'true'
             ).lower() == 'true',
             enable_chip_distribution=os.getenv('ENABLE_CHIP_DISTRIBUTION', 'true').lower() == 'true',
-            # 东财接口补丁开关
+            # Eastmoney API patch toggle
             enable_eastmoney_patch=os.getenv('ENABLE_EASTMONEY_PATCH', 'false').lower() == 'true',
-            # 实时行情数据源优先级：
-            # - tencent: 腾讯财经，有量比/换手率/PE/PB等，单股查询稳定（推荐）
-            # - akshare_sina: 新浪财经，基本行情稳定，但无量比
-            # - efinance/akshare_em: 东财全量接口，数据最全但容易被封
-            # - tushare: Tushare Pro，需要2000积分，数据全面
+            # Realtime quote data source priority:
+            # - tencent: Tencent Finance, has volume ratio/turnover/PE/PB etc., stable for single stock queries (recommended)
+            # - akshare_sina: Sina Finance, stable basic quotes but no volume ratio
+            # - efinance/akshare_em: Eastmoney full API, most data but easily blocked
+            # - tushare: Tushare Pro, requires 2000 points, full data
             realtime_source_priority=cls._resolve_realtime_source_priority(),
             realtime_cache_ttl=int(os.getenv('REALTIME_CACHE_TTL', '600')),
             circuit_breaker_cooldown=int(os.getenv('CIRCUIT_BREAKER_COOLDOWN', '300'))
         )
-    
+
     @classmethod
     def _parse_stock_email_groups(cls) -> List[Tuple[List[str], List[str]]]:
         """
@@ -558,13 +559,13 @@ class Config:
 
     @classmethod
     def _parse_market_review_region(cls, value: str) -> str:
-        """解析大盘复盘市场区域，非法值记录警告后回退为 cn"""
+        """Parse market review region; logs warning and falls back to cn for invalid values"""
         import logging
         v = (value or 'cn').strip().lower()
         if v in ('cn', 'us', 'both'):
             return v
         logging.getLogger(__name__).warning(
-            f"MARKET_REVIEW_REGION 配置值 '{value}' 无效，已回退为默认值 'cn'（合法值：cn / us / both）"
+            f"MARKET_REVIEW_REGION config value '{value}' is invalid, falling back to default 'cn' (valid values: cn / us / both)"
         )
         return 'cn'
 
@@ -600,28 +601,28 @@ class Config:
 
     @classmethod
     def reset_instance(cls) -> None:
-        """重置单例（主要用于测试）"""
+        """Reset singleton (primarily used for testing)"""
         cls._instance = None
 
     def refresh_stock_list(self) -> None:
         """
-        热读取 STOCK_LIST 环境变量并更新配置中的自选股列表
-        
-        支持两种配置方式：
-        1. .env 文件（本地开发、定时任务模式） - 修改后下次执行自动生效
-        2. 系统环境变量（GitHub Actions、Docker） - 启动时固定，运行中不变
+        Hot-reload STOCK_LIST environment variable and update the watchlist in configuration
+
+        Supports two configuration methods:
+        1. .env file (local dev, scheduled task mode) - takes effect on next execution after modification
+        2. System environment variables (GitHub Actions, Docker) - fixed at startup, unchanged during runtime
         """
-        # 优先从 .env 文件读取最新配置，这样即使在容器环境中修改了 .env 文件，
-        # 也能获取到最新的股票列表配置
+        # Prefer reading latest config from .env file, so even in container environments
+        # where .env file is modified, the latest stock list config can be obtained
         env_file = os.getenv("ENV_FILE")
         env_path = Path(env_file) if env_file else (Path(__file__).parent.parent / '.env')
         stock_list_str = ''
         if env_path.exists():
-            # 直接从 .env 文件读取最新的配置
+            # Read the latest config directly from .env file
             env_values = dotenv_values(env_path)
             stock_list_str = (env_values.get('STOCK_LIST') or '').strip()
 
-        # 如果 .env 文件不存在或未配置，才尝试从系统环境变量读取
+        # Only try reading from system environment variables if .env file doesn't exist or isn't configured
         if not stock_list_str:
             stock_list_str = os.getenv('STOCK_LIST', '')
 
@@ -635,31 +636,31 @@ class Config:
             stock_list = ['000001']
 
         self.stock_list = stock_list
-    
+
     def validate(self) -> List[str]:
         """
-        验证配置完整性
-        
+        Validate configuration completeness
+
         Returns:
-            缺失或无效配置项的警告列表
+            List of warnings for missing or invalid configuration items
         """
         warnings = []
-        
+
         if not self.stock_list:
-            warnings.append("警告：未配置自选股列表 (STOCK_LIST)")
-        
+            warnings.append("Warning: Watchlist not configured (STOCK_LIST)")
+
         if not self.tushare_token:
-            warnings.append("提示：未配置 Tushare Token，将使用其他数据源")
-        
+            warnings.append("Note: Tushare Token not configured, will use other data sources")
+
         if not self.gemini_api_key and not self.anthropic_api_key and not self.openai_api_key:
-            warnings.append("警告：未配置 Gemini/Anthropic/OpenAI API Key，AI 分析功能将不可用")
+            warnings.append("Warning: Gemini/Anthropic/OpenAI API Key not configured, AI analysis will be unavailable")
         elif not self.gemini_api_key and not self.anthropic_api_key:
-            warnings.append("提示：未配置 Gemini/Anthropic API Key，将使用 OpenAI 兼容 API")
-        
+            warnings.append("Note: Gemini/Anthropic API Key not configured, will use OpenAI compatible API")
+
         if not self.bocha_api_keys and not self.tavily_api_keys and not self.brave_api_keys and not self.serpapi_keys:
-            warnings.append("提示：未配置搜索引擎 API Key (Bocha/Tavily/Brave/SerpAPI)，新闻搜索功能将不可用")
-        
-        # 检查通知配置
+            warnings.append("Note: Search engine API Key not configured (Bocha/Tavily/Brave/SerpAPI), news search will be unavailable")
+
+        # Check notification configuration
         has_notification = (
             self.wechat_webhook_url or
             self.feishu_webhook_url or
@@ -673,39 +674,39 @@ class Config:
             self.discord_webhook_url
         )
         if not has_notification:
-            warnings.append("提示：未配置通知渠道，将不发送推送通知")
-        
+            warnings.append("Note: No notification channel configured, push notifications will not be sent")
+
         return warnings
-    
+
     def get_db_url(self) -> str:
         """
-        获取 SQLAlchemy 数据库连接 URL
-        
-        自动创建数据库目录（如果不存在）
+        Get SQLAlchemy database connection URL
+
+        Automatically creates the database directory if it doesn't exist
         """
         db_path = Path(self.database_path)
         db_path.parent.mkdir(parents=True, exist_ok=True)
         return f"sqlite:///{db_path.absolute()}"
 
 
-# === 便捷的配置访问函数 ===
+# === Convenient configuration access function ===
 def get_config() -> Config:
-    """获取全局配置实例的快捷方式"""
+    """Shortcut to get the global configuration instance"""
     return Config.get_instance()
 
 
 if __name__ == "__main__":
-    # 测试配置加载
+    # Test configuration loading
     config = get_config()
-    print("=== 配置加载测试 ===")
-    print(f"自选股列表: {config.stock_list}")
-    print(f"数据库路径: {config.database_path}")
-    print(f"最大并发数: {config.max_workers}")
-    print(f"调试模式: {config.debug}")
-    
-    # 验证配置
+    print("=== Configuration Loading Test ===")
+    print(f"Watchlist: {config.stock_list}")
+    print(f"Database path: {config.database_path}")
+    print(f"Max workers: {config.max_workers}")
+    print(f"Debug mode: {config.debug}")
+
+    # Validate configuration
     warnings = config.validate()
     if warnings:
-        print("\n配置验证结果:")
+        print("\nConfiguration validation results:")
         for w in warnings:
             print(f"  - {w}")

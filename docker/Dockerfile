@@ -1,7 +1,7 @@
 # ===================================
-# A股自选股智能分析系统 - Docker 镜像
+# A-Share Watchlist Intelligent Analysis System - Docker Image
 # ===================================
-# 多阶段构建：前端打包 + 后端运行
+# Multi-stage build: frontend packaging + backend runtime
 
 FROM node:20-slim AS web-builder
 
@@ -16,14 +16,14 @@ RUN npm run build
 # Pin to bookworm: wkhtmltopdf was removed from Debian testing (2025)
 FROM python:3.11-slim-bookworm
 
-# 设置工作目录
+# Set working directory
 WORKDIR /app
 
-# 设置时区为上海
+# Set timezone to Shanghai
 ENV TZ=Asia/Shanghai
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
-# 安装系统依赖（wkhtmltopdf 含 wkhtmltoimage，用于 Markdown 转图片 Issue #289）
+# Install system dependencies (wkhtmltopdf includes wkhtmltoimage, used for Markdown-to-image conversion, Issue #289)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     curl \
@@ -34,13 +34,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxext6 \
     && rm -rf /var/lib/apt/lists/*
 
-# 复制依赖文件
+# Copy dependency file
 COPY requirements.txt .
 
-# 安装 Python 依赖
+# Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 复制应用代码
+# Copy application code
 COPY *.py ./
 COPY api/ ./api/
 COPY data_provider/ ./data_provider/
@@ -50,10 +50,10 @@ COPY src/ ./src/
 COPY strategies/ ./strategies/
 COPY --from=web-builder /app/static ./static/
 
-# 创建数据目录
+# Create data directories
 RUN mkdir -p /app/data /app/logs /app/reports
 
-# 设置环境变量默认值
+# Set default environment variables
 ENV PYTHONUNBUFFERED=1
 ENV LOG_DIR=/app/logs
 ENV DATABASE_PATH=/app/data/stock_analysis.db
@@ -61,16 +61,16 @@ ENV DATABASE_PATH=/app/data/stock_analysis.db
 ENV WEBUI_HOST=0.0.0.0
 ENV API_PORT=8000
 
-# 暴露 API 端口
+# Expose API port
 EXPOSE 8000
 
-# 数据卷（持久化数据）
+# Data volumes (persistent data)
 VOLUME ["/app/data", "/app/logs", "/app/reports"]
 
-# 健康检查（FastAPI 模式）
+# Health check (FastAPI mode)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8000/api/health || curl -f http://localhost:8000/health \
     || python -c "import sys; sys.exit(0)"
 
-# 默认命令（可被覆盖）
+# Default command (can be overridden)
 CMD ["python", "main.py", "--schedule"]

@@ -10,21 +10,21 @@ interface ReportOverviewProps {
 }
 
 /**
- * 报告概览区组件 - 终端风格
+ * Report overview section component - terminal style
  */
 export const ReportOverview: React.FC<ReportOverviewProps> = ({
   meta,
   summary
 }) => {
-  // 根据涨跌幅获取颜色
+  // Get color based on price change percentage
   const getPriceChangeColor = (changePct: number | undefined): string => {
     if (changePct === undefined || changePct === null) return 'text-muted';
-    if (changePct > 0) return 'text-[#ff4d4d]'; // 红涨
-    if (changePct < 0) return 'text-[#00d46a]'; // 绿跌
+    if (changePct > 0) return 'text-[#ff4d4d]'; // Red for up
+    if (changePct < 0) return 'text-[#00d46a]'; // Green for down
     return 'text-muted';
   };
 
-  // 格式化涨跌幅
+  // Format price change percentage
   const formatChangePct = (changePct: number | undefined): string => {
     if (changePct === undefined || changePct === null) return '--';
     const sign = changePct > 0 ? '+' : '';
@@ -33,11 +33,11 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 主信息区 - 两列布局，items-stretch 确保右侧与左侧同高 */}
+      {/* Main info area - two-column layout, items-stretch ensures right column matches left height */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        {/* 左侧：股票信息与结论 */}
+        {/* Left: Stock info and conclusions */}
         <div className="lg:col-span-2 space-y-4">
-          {/* 股票头部 */}
+          {/* Stock header */}
           <Card variant="gradient" padding="md">
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
@@ -45,7 +45,7 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
                   <h2 className="text-2xl font-bold text-white">
                     {meta.stockName || meta.stockCode}
                   </h2>
-                  {/* 价格和涨跌幅 */}
+                  {/* Price and change percentage */}
                   {meta.currentPrice != null && (
                     <div className="flex items-baseline gap-2">
                       <span className={`text-xl font-bold font-mono ${getPriceChangeColor(meta.changePct)}`}>
@@ -71,18 +71,18 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
               </div>
             </div>
 
-            {/* 关键结论 */}
+            {/* Key conclusions */}
             <div className="border-t border-white/5 pt-4">
               <span className="label-uppercase">KEY INSIGHTS</span>
               <p className="text-white text-sm leading-relaxed mt-1.5 whitespace-pre-wrap text-left">
-                {summary.analysisSummary || '暂无分析结论'}
+                {summary.analysisSummary || 'No analysis conclusions available'}
               </p>
             </div>
           </Card>
 
-          {/* 操作建议和趋势预测 */}
+          {/* Action advice and trend prediction */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* 操作建议 */}
+            {/* Action advice */}
             <Card variant="bordered" padding="sm" hoverable>
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 rounded-lg bg-success/10 flex items-center justify-center flex-shrink-0">
@@ -91,15 +91,15 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
                   </svg>
                 </div>
                 <div>
-                  <h4 className="text-xs font-medium text-success mb-0.5">操作建议</h4>
+                  <h4 className="text-xs font-medium text-success mb-0.5">Action Advice</h4>
                   <p className="text-white text-sm font-medium">
-                    {summary.operationAdvice || '暂无建议'}
+                    {summary.operationAdvice || 'No advice available'}
                   </p>
                 </div>
               </div>
             </Card>
 
-            {/* 趋势预测 */}
+            {/* Trend prediction */}
             <Card variant="bordered" padding="sm" hoverable>
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 rounded-lg bg-warning/10 flex items-center justify-center flex-shrink-0">
@@ -108,9 +108,9 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
                   </svg>
                 </div>
                 <div>
-                  <h4 className="text-xs font-medium text-warning mb-0.5">趋势预测</h4>
+                  <h4 className="text-xs font-medium text-warning mb-0.5">Trend Prediction</h4>
                   <p className="text-white text-sm font-medium">
-                    {summary.trendPrediction || '暂无预测'}
+                    {summary.trendPrediction || 'No prediction available'}
                   </p>
                 </div>
               </div>
@@ -118,7 +118,7 @@ export const ReportOverview: React.FC<ReportOverviewProps> = ({
           </div>
         </div>
 
-        {/* 右侧：情绪指标 - 填满格子高度，消除与 STRATEGY POINTS 之间的空隙 */}
+        {/* Right: Sentiment indicator - fill grid height, eliminate gap with STRATEGY POINTS */}
         <div className="flex flex-col self-stretch min-h-full">
           <Card variant="bordered" padding="md" className="!overflow-visible flex-1 flex flex-col min-h-0">
             <div className="text-center flex-1 flex flex-col justify-center">

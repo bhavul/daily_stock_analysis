@@ -61,7 +61,7 @@ function renderFieldControl(
           onChange={onChange}
           options={schema.options.map((option) => ({ value: option, label: option }))}
           disabled={disabled || !schema.isEditable}
-          placeholder="请选择"
+          placeholder="Please select"
         />
       );
   }
@@ -76,7 +76,7 @@ function renderFieldControl(
           disabled={disabled || !schema?.isEditable}
           onChange={(event) => onChange(event.target.checked ? 'true' : 'false')}
         />
-        <span className="text-sm text-secondary">{checked ? '已启用' : '未启用'}</span>
+        <span className="text-sm text-secondary">{checked ? 'Enabled' : 'Disabled'}</span>
       </label>
     );
   }
@@ -105,8 +105,8 @@ function renderFieldControl(
                 className="btn-secondary !p-2"
                 disabled={disabled || !schema?.isEditable}
                 onClick={onToggleSecretVisible}
-                title={isSecretVisible ? '隐藏' : '显示'}
-                aria-label={isSecretVisible ? '隐藏密码' : '显示密码'}
+                title={isSecretVisible ? 'Hide' : 'Show'}
+                aria-label={isSecretVisible ? 'Hide password' : 'Show password'}
               >
                 <EyeToggleIcon visible={isSecretVisible} />
               </button>
@@ -119,7 +119,7 @@ function renderFieldControl(
                   onChange(serializeMultiValues(nextValues.length ? nextValues : ['']));
                 }}
               >
-                删除
+                Delete
               </button>
             </div>
           ))}
@@ -131,7 +131,7 @@ function renderFieldControl(
               disabled={disabled || !schema?.isEditable}
               onClick={() => onChange(serializeMultiValues([...values, '']))}
             >
-              添加 Key
+              Add Key
             </button>
           </div>
         </div>
@@ -152,8 +152,8 @@ function renderFieldControl(
           className="btn-secondary !p-2"
           disabled={disabled || !schema?.isEditable}
           onClick={onToggleSecretVisible}
-          title={isSecretVisible ? '隐藏' : '显示'}
-          aria-label={isSecretVisible ? '隐藏密码' : '显示密码'}
+          title={isSecretVisible ? 'Hide' : 'Show'}
+          aria-label={isSecretVisible ? 'Hide password' : 'Show password'}
         >
           <EyeToggleIcon visible={isSecretVisible} />
         </button>
@@ -195,7 +195,7 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
           {title}
         </label>
         {schema?.isSensitive ? (
-          <span className="badge badge-purple text-[10px]">敏感</span>
+          <span className="badge badge-purple text-[10px]">Sensitive</span>
         ) : null}
       </div>
 
@@ -218,8 +218,8 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
 
       {schema?.isSensitive ? (
         <p className="mt-2 text-[11px] text-secondary">
-          密钥默认隐藏，可点击眼睛图标查看明文。
-          {isMultiValue ? ' 支持添加多个输入框进行增删。' : ''}
+          Keys are hidden by default. Click the eye icon to reveal.
+          {isMultiValue ? ' Supports adding/removing multiple entries.' : ''}
         </p>
       ) : null}
 

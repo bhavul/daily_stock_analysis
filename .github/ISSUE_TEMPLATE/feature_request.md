@@ -1,24 +1,24 @@
 ---
-name: 功能建议
-about: 提出新功能或改进建议
+name: Feature Request
+about: Suggest a new feature or improvement
 title: '[Feature] '
 labels: enhancement
 assignees: ''
 ---
 
-## 功能描述
-简明扼要地描述你希望增加的功能。
+## Feature Description
+Briefly describe the feature you would like to see added.
 
-## 使用场景
-描述在什么情况下需要这个功能。
+## Use Case
+Describe the situation in which this feature would be needed.
 
-## 期望实现
-描述你期望这个功能如何工作。
+## Expected Implementation
+Describe how you expect this feature to work.
 
-## 备选方案
-描述你考虑过的其他替代方案。
+## Alternative Solutions
+Describe any alternative solutions you have considered.
 
-## 相关信息
-- 是否愿意贡献代码实现: [是/否]
-- 参考链接/文档:
-- 其他说明:
+## Additional Information
+- Willing to contribute code for implementation: [Yes/No]
+- Reference links/documentation:
+- Other notes:

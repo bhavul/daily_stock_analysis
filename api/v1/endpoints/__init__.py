@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-API v1 Endpoints 模块初始化
+API v1 Endpoints Module Initialization
 ===================================
 
-职责：
-1. 导出所有 endpoint 路由模块
+Responsibilities:
+1. Export all endpoint route modules
 """
 
 from api.v1.endpoints import health, analysis, history, stocks, backtest, system_config

@@ -1,9 +1,9 @@
 /**
- * 股票分析相关类型定义
- * 与 API 规范 (api_spec.json) 对齐
+ * Stock analysis related type definitions
+ * Aligned with API specification (api_spec.json)
  */
 
-// ============ 请求类型 ============
+// ============ Request Types ============
 
 export interface AnalysisRequest {
   stockCode: string;
@@ -12,11 +12,11 @@ export interface AnalysisRequest {
   asyncMode?: boolean;
 }
 
-// ============ 报告类型 ============
+// ============ Report Types ============
 
-/** 报告元信息 */
+/** Report metadata */
 export interface ReportMeta {
-  id?: number;  // 分析历史记录主键 ID（历史报告时有此字段）
+  id?: number;  // Analysis history record primary key ID (present for historical reports)
   queryId: string;
   stockCode: string;
   stockName: string;
@@ -26,10 +26,10 @@ export interface ReportMeta {
   changePct?: number;
 }
 
-/** 情绪标签 */
-export type SentimentLabel = '极度悲观' | '悲观' | '中性' | '乐观' | '极度乐观';
+/** Sentiment label */
+export type SentimentLabel = 'Extremely Bearish' | 'Bearish' | 'Neutral' | 'Bullish' | 'Extremely Bullish';
 
-/** 报告概览区 */
+/** Report overview section */
 export interface ReportSummary {
   analysisSummary: string;
   operationAdvice: string;
@@ -38,7 +38,7 @@ export interface ReportSummary {
   sentimentLabel?: SentimentLabel;
 }
 
-/** 策略点位区 */
+/** Strategy points section */
 export interface ReportStrategy {
   idealBuy?: string;
   secondaryBuy?: string;
@@ -46,14 +46,14 @@ export interface ReportStrategy {
   takeProfit?: string;
 }
 
-/** 详情区（可折叠） */
+/** Details section (collapsible) */
 export interface ReportDetails {
   newsContent?: string;
   rawResult?: Record<string, unknown>;
   contextSnapshot?: Record<string, unknown>;
 }
 
-/** 完整分析报告 */
+/** Complete analysis report */
 export interface AnalysisReport {
   meta: ReportMeta;
   summary: ReportSummary;
@@ -61,9 +61,9 @@ export interface AnalysisReport {
   details?: ReportDetails;
 }
 
-// ============ 分析结果类型 ============
+// ============ Analysis Result Types ============
 
-/** 同步分析返回结果 */
+/** Synchronous analysis return result */
 export interface AnalysisResult {
   queryId: string;
   stockCode: string;
@@ -72,14 +72,14 @@ export interface AnalysisResult {
   createdAt: string;
 }
 
-/** 异步任务接受响应 */
+/** Async task accepted response */
 export interface TaskAccepted {
   taskId: string;
   status: 'pending' | 'processing';
   message?: string;
 }
 
-/** 任务状态 */
+/** Task status */
 export interface TaskStatus {
   taskId: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
@@ -88,7 +88,7 @@ export interface TaskStatus {
   error?: string;
 }
 
-/** 任务详情（用于任务列表和 SSE 事件） */
+/** Task details (for task list and SSE events) */
 export interface TaskInfo {
   taskId: string;
   stockCode: string;
@@ -103,7 +103,7 @@ export interface TaskInfo {
   error?: string;
 }
 
-/** 任务列表响应 */
+/** Task list response */
 export interface TaskListResponse {
   total: number;
   pending: number;
@@ -111,7 +111,7 @@ export interface TaskListResponse {
   tasks: TaskInfo[];
 }
 
-/** 重复任务错误响应 */
+/** Duplicate task error response */
 export interface DuplicateTaskError {
   error: 'duplicate_task';
   message: string;
@@ -119,12 +119,12 @@ export interface DuplicateTaskError {
   existingTaskId: string;
 }
 
-// ============ 历史记录类型 ============
+// ============ History Record Types ============
 
-/** 历史记录摘要（列表展示用） */
+/** History record summary (for list display) */
 export interface HistoryItem {
   id: number;  // Record primary key ID, always present for persisted history items
-  queryId: string;  // 分析记录关联 query_id（批量分析时重复）
+  queryId: string;  // Analysis record associated query_id (may be duplicated in batch analysis)
   stockCode: string;
   stockName?: string;
   reportType?: string;
@@ -133,7 +133,7 @@ export interface HistoryItem {
   createdAt: string;
 }
 
-/** 历史记录列表响应 */
+/** History record list response */
 export interface HistoryListResponse {
   total: number;
   page: number;
@@ -141,33 +141,33 @@ export interface HistoryListResponse {
   items: HistoryItem[];
 }
 
-/** 新闻情报条目 */
+/** News intelligence item */
 export interface NewsIntelItem {
   title: string;
   snippet: string;
   url: string;
 }
 
-/** 新闻情报响应 */
+/** News intelligence response */
 export interface NewsIntelResponse {
   total: number;
   items: NewsIntelItem[];
 }
 
-/** 历史列表筛选参数 */
+/** History list filter parameters */
 export interface HistoryFilters {
   stockCode?: string;
   startDate?: string;
   endDate?: string;
 }
 
-/** 历史列表分页参数 */
+/** History list pagination parameters */
 export interface HistoryPagination {
   page: number;
   limit: number;
 }
 
-// ============ 错误类型 ============
+// ============ Error Types ============
 
 export interface ApiError {
   error: string;
@@ -175,18 +175,18 @@ export interface ApiError {
   detail?: Record<string, unknown>;
 }
 
-// ============ 辅助函数 ============
+// ============ Helper Functions ============
 
-/** 根据情绪评分获取情绪标签 */
+/** Get sentiment label based on sentiment score */
 export const getSentimentLabel = (score: number): SentimentLabel => {
-  if (score <= 20) return '极度悲观';
-  if (score <= 40) return '悲观';
-  if (score <= 60) return '中性';
-  if (score <= 80) return '乐观';
-  return '极度乐观';
+  if (score <= 20) return 'Extremely Bearish';
+  if (score <= 40) return 'Bearish';
+  if (score <= 60) return 'Neutral';
+  if (score <= 80) return 'Bullish';
+  return 'Extremely Bullish';
 };
 
-/** 根据情绪评分获取颜色 */
+/** Get color based on sentiment score */
 export const getSentimentColor = (score: number): string => {
   if (score <= 20) return '#ef4444'; // red-500
   if (score <= 40) return '#f97316'; // orange-500

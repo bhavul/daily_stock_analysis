@@ -17,7 +17,7 @@ Analyze your watchlist daily → generate a decision dashboard → push to multi
 
 [**Quick Start**](#-quick-start) · [**Key Features**](#-key-features) · [**Sample Output**](#-sample-output) · [**Full Guide**](full-guide_EN.md) · [**FAQ**](FAQ_EN.md) · [**Changelog**](CHANGELOG.md)
 
-English | [简体中文](../README.md) | [繁體中文](README_CHT.md)
+English | [Simplified Chinese](../README.md) | [Traditional Chinese](README_CHT.md)
 
 </div>
 

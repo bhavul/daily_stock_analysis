@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-A股自选股智能分析系统 - 通知层
+Stock Analysis System - Notification Layer
 ===================================
 
-职责：
-1. 汇总分析结果生成日报
-2. 支持 Markdown 格式输出
-3. 多渠道推送（自动识别）：
-   - 企业微信 Webhook
-   - 飞书 Webhook
+Responsibilities:
+1. Aggregate analysis results to generate daily reports
+2. Support Markdown format output
+3. Multi-channel push (auto-detection):
+   - WeChat Work Webhook
+   - Feishu Webhook
    - Telegram Bot
-   - 邮件 SMTP
-   - Pushover（手机/桌面推送）
+   - Email SMTP
+   - Pushover (mobile/desktop push)
 """
 import base64
 import hashlib
@@ -51,26 +51,26 @@ WECHAT_IMAGE_MAX_BYTES = 2 * 1024 * 1024
 
 
 class NotificationChannel(Enum):
-    """通知渠道类型"""
-    WECHAT = "wechat"      # 企业微信
-    FEISHU = "feishu"      # 飞书
+    """Notification channel type"""
+    WECHAT = "wechat"      # WeChat Work
+    FEISHU = "feishu"      # Feishu (Lark)
     TELEGRAM = "telegram"  # Telegram
-    EMAIL = "email"        # 邮件
-    PUSHOVER = "pushover"  # Pushover（手机/桌面推送）
-    PUSHPLUS = "pushplus"  # PushPlus（国内推送服务）
-    SERVERCHAN3 = "serverchan3"  # Server酱3（手机APP推送服务）
-    CUSTOM = "custom"      # 自定义 Webhook
-    DISCORD = "discord"    # Discord 机器人 (Bot)
+    EMAIL = "email"        # Email
+    PUSHOVER = "pushover"  # Pushover (mobile/desktop push)
+    PUSHPLUS = "pushplus"  # PushPlus (push service)
+    SERVERCHAN3 = "serverchan3"  # ServerChan3 (mobile app push)
+    CUSTOM = "custom"      # Custom Webhook
+    DISCORD = "discord"    # Discord Bot
     ASTRBOT = "astrbot"
-    UNKNOWN = "unknown"    # 未知
+    UNKNOWN = "unknown"    # Unknown
 
 
-# SMTP 服务器配置（自动识别）
+# SMTP server configuration (auto-detection)
 SMTP_CONFIGS = {
-    # QQ邮箱
+    # QQ Mail
     "qq.com": {"server": "smtp.qq.com", "port": 465, "ssl": True},
     "foxmail.com": {"server": "smtp.qq.com", "port": 465, "ssl": True},
-    # 网易邮箱
+    # NetEase Mail
     "163.com": {"server": "smtp.163.com", "port": 465, "ssl": True},
     "126.com": {"server": "smtp.126.com", "port": 465, "ssl": True},
     # Gmail
@@ -79,114 +79,114 @@ SMTP_CONFIGS = {
     "outlook.com": {"server": "smtp-mail.outlook.com", "port": 587, "ssl": False},
     "hotmail.com": {"server": "smtp-mail.outlook.com", "port": 587, "ssl": False},
     "live.com": {"server": "smtp-mail.outlook.com", "port": 587, "ssl": False},
-    # 新浪
+    # Sina
     "sina.com": {"server": "smtp.sina.com", "port": 465, "ssl": True},
-    # 搜狐
+    # Sohu
     "sohu.com": {"server": "smtp.sohu.com", "port": 465, "ssl": True},
-    # 阿里云
+    # Alibaba Cloud
     "aliyun.com": {"server": "smtp.aliyun.com", "port": 465, "ssl": True},
-    # 139邮箱
+    # 139 Mail
     "139.com": {"server": "smtp.139.com", "port": 465, "ssl": True},
 }
 
 
 class ChannelDetector:
     """
-    渠道检测器 - 简化版
-    
-    根据配置直接判断渠道类型（不再需要 URL 解析）
+    Channel Detector - Simplified version
+
+    Determines channel type based on configuration (no URL parsing needed)
     """
-    
+
     @staticmethod
     def get_channel_name(channel: NotificationChannel) -> str:
-        """获取渠道中文名称"""
+        """Get channel display name"""
         names = {
-            NotificationChannel.WECHAT: "企业微信",
-            NotificationChannel.FEISHU: "飞书",
+            NotificationChannel.WECHAT: "WeChat Work",
+            NotificationChannel.FEISHU: "Feishu",
             NotificationChannel.TELEGRAM: "Telegram",
-            NotificationChannel.EMAIL: "邮件",
+            NotificationChannel.EMAIL: "Email",
             NotificationChannel.PUSHOVER: "Pushover",
             NotificationChannel.PUSHPLUS: "PushPlus",
-            NotificationChannel.SERVERCHAN3: "Server酱3",
-            NotificationChannel.CUSTOM: "自定义Webhook",
-            NotificationChannel.DISCORD: "Discord机器人",
-            NotificationChannel.ASTRBOT: "ASTRBOT机器人",
-            NotificationChannel.UNKNOWN: "未知渠道",
+            NotificationChannel.SERVERCHAN3: "ServerChan3",
+            NotificationChannel.CUSTOM: "Custom Webhook",
+            NotificationChannel.DISCORD: "Discord Bot",
+            NotificationChannel.ASTRBOT: "AstrBot",
+            NotificationChannel.UNKNOWN: "Unknown Channel",
         }
-        return names.get(channel, "未知渠道")
+        return names.get(channel, "Unknown Channel")
 
 
 class NotificationService:
     """
-    通知服务
-    
-    职责：
-    1. 生成 Markdown 格式的分析日报
-    2. 向所有已配置的渠道推送消息（多渠道并发）
-    3. 支持本地保存日报
-    
-    支持的渠道：
-    - 企业微信 Webhook
-    - 飞书 Webhook
+    Notification Service
+
+    Responsibilities:
+    1. Generate Markdown-formatted analysis daily reports
+    2. Push messages to all configured channels (multi-channel)
+    3. Support local report saving
+
+    Supported channels:
+    - WeChat Work Webhook
+    - Feishu Webhook
     - Telegram Bot
-    - 邮件 SMTP
-    - Pushover（手机/桌面推送）
-    
-    注意：所有已配置的渠道都会收到推送
+    - Email SMTP
+    - Pushover (mobile/desktop push)
+
+    Note: All configured channels will receive push notifications
     """
-    
+
     def __init__(self, source_message: Optional[BotMessage] = None):
         """
-        初始化通知服务
-        
-        检测所有已配置的渠道，推送时会向所有渠道发送
+        Initialize notification service.
+
+        Detect all configured channels; all channels will receive pushes.
         """
         config = get_config()
         self._source_message = source_message
         self._context_channels: List[str] = []
         
-        # 各渠道的 Webhook URL
+        # Webhook URLs for each channel
         self._wechat_url = config.wechat_webhook_url
         self._feishu_url = getattr(config, 'feishu_webhook_url', None)
 
-        # 微信消息类型配置
+        # WeChat message type configuration
         self._wechat_msg_type = getattr(config, 'wechat_msg_type', 'markdown')
-        # Telegram 配置
+        # Telegram configuration
         self._telegram_config = {
             'bot_token': getattr(config, 'telegram_bot_token', None),
             'chat_id': getattr(config, 'telegram_chat_id', None),
             'message_thread_id': getattr(config, 'telegram_message_thread_id', None),
         }
         
-        # 邮件配置
+        # Email configuration
         self._email_config = {
             'sender': config.email_sender,
-            'sender_name': getattr(config, 'email_sender_name', 'daily_stock_analysis股票分析助手'),
+            'sender_name': getattr(config, 'email_sender_name', 'daily_stock_analysis Stock Analysis Assistant'),
             'password': config.email_password,
             'receivers': config.email_receivers or ([config.email_sender] if config.email_sender else []),
         }
         # Stock-to-email group routing (Issue #268)
         self._stock_email_groups = getattr(config, 'stock_email_groups', None) or []
 
-        # Pushover 配置
+        # Pushover configuration
         self._pushover_config = {
             'user_key': getattr(config, 'pushover_user_key', None),
             'api_token': getattr(config, 'pushover_api_token', None),
         }
 
-        # PushPlus 配置
+        # PushPlus configuration
         self._pushplus_token = getattr(config, 'pushplus_token', None)
         self._pushplus_topic = getattr(config, 'pushplus_topic', None)
 
-        # Server酱3 配置
+        # ServerChan3 configuration
         self._serverchan3_sendkey = getattr(config, 'serverchan3_sendkey', None)
 
-        # 自定义 Webhook 配置
+        # Custom Webhook configuration
         self._custom_webhook_urls = getattr(config, 'custom_webhook_urls', []) or []
         self._custom_webhook_bearer_token = getattr(config, 'custom_webhook_bearer_token', None)
         self._webhook_verify_ssl = getattr(config, 'webhook_verify_ssl', True)
 
-        # Discord 配置
+        # Discord configuration
         self._discord_config = {
             'bot_token': getattr(config, 'discord_bot_token', None),
             'channel_id': getattr(config, 'discord_main_channel_id', None),
@@ -198,12 +198,12 @@ class NotificationService:
             'astrbot_token': getattr(config, 'astrbot_token', None),
         }
         
-        # 消息长度限制（字节）
+        # Message length limits (bytes)
         self._feishu_max_bytes = getattr(config, 'feishu_max_bytes', 20000)
         self._wechat_max_bytes = getattr(config, 'wechat_max_bytes', 4000)
         self._discord_max_words = getattr(config, 'discord_max_words', 2000)
 
-        # Markdown 转图片（Issue #289）
+        # Markdown to image (Issue #289)
         self._markdown_to_image_channels = set(
             getattr(config, 'markdown_to_image_channels', []) or []
         )
@@ -211,46 +211,46 @@ class NotificationService:
             config, 'markdown_to_image_max_chars', 15000
         )
 
-        # 仅分析结果摘要（Issue #262）：true 时只推送汇总，不含个股详情
+        # Summary only mode (Issue #262): when true, only push summary without individual stock details
         self._report_summary_only = getattr(config, 'report_summary_only', False)
 
-        # 检测所有已配置的渠道
+        # Detect all configured channels
         self._available_channels = self._detect_all_channels()
         if self._has_context_channel():
-            self._context_channels.append("钉钉会话")
-        
+            self._context_channels.append("DingTalk Session")
+
         if not self._available_channels and not self._context_channels:
-            logger.warning("未配置有效的通知渠道，将不发送推送通知")
+            logger.warning("No valid notification channels configured, push notifications will not be sent")
         else:
             channel_names = [ChannelDetector.get_channel_name(ch) for ch in self._available_channels]
             channel_names.extend(self._context_channels)
-            logger.info(f"已配置 {len(channel_names)} 个通知渠道：{', '.join(channel_names)}")
+            logger.info(f"Configured {len(channel_names)} notification channel(s): {', '.join(channel_names)}")
     
     def _detect_all_channels(self) -> List[NotificationChannel]:
         """
-        检测所有已配置的渠道
-        
+        Detect all configured channels.
+
         Returns:
-            已配置的渠道列表
+            List of configured channels
         """
         channels = []
-        
-        # 企业微信
+
+        # WeChat Work
         if self._wechat_url:
             channels.append(NotificationChannel.WECHAT)
-        
-        # 飞书
+
+        # Feishu
         if self._feishu_url:
             channels.append(NotificationChannel.FEISHU)
-        
+
         # Telegram
         if self._is_telegram_configured():
             channels.append(NotificationChannel.TELEGRAM)
-        
-        # 邮件
+
+        # Email
         if self._is_email_configured():
             channels.append(NotificationChannel.EMAIL)
-        
+
         # Pushover
         if self._is_pushover_configured():
             channels.append(NotificationChannel.PUSHOVER)
@@ -259,14 +259,14 @@ class NotificationService:
         if self._pushplus_token:
             channels.append(NotificationChannel.PUSHPLUS)
 
-       # Server酱3
+       # ServerChan3
         if self._serverchan3_sendkey:
             channels.append(NotificationChannel.SERVERCHAN3)
-       
-        # 自定义 Webhook
+
+        # Custom Webhook
         if self._custom_webhook_urls:
             channels.append(NotificationChannel.CUSTOM)
-        
+
         # Discord
         if self._is_discord_configured():
             channels.append(NotificationChannel.DISCORD)
@@ -274,26 +274,26 @@ class NotificationService:
         if self._is_astrbot_configured():
             channels.append(NotificationChannel.ASTRBOT)
         return channels
-    
+
     def _is_telegram_configured(self) -> bool:
-        """检查 Telegram 配置是否完整"""
+        """Check if Telegram configuration is complete"""
         return bool(self._telegram_config['bot_token'] and self._telegram_config['chat_id'])
-    
+
     def _is_discord_configured(self) -> bool:
-        """检查 Discord 配置是否完整（支持 Bot 或 Webhook）"""
-        # 只要配置了 Webhook 或完整的 Bot Token+Channel，即视为可用
+        """Check if Discord configuration is complete (supports Bot or Webhook)"""
+        # Available if either Webhook or complete Bot Token+Channel is configured
         bot_ok = bool(self._discord_config['bot_token'] and self._discord_config['channel_id'])
         webhook_ok = bool(self._discord_config['webhook_url'])
         return bot_ok or webhook_ok
 
     def _is_astrbot_configured(self) -> bool:
-        """检查 AstrBot 配置是否完整（支持 Bot 或 Webhook）"""
-        # 只要配置了 URL，即视为可用
+        """Check if AstrBot configuration is complete"""
+        # Available if URL is configured
         url_ok = bool(self._astrbot_config['astrbot_url'])
         return url_ok
 
     def _is_email_configured(self) -> bool:
-        """检查邮件配置是否完整（只需邮箱和授权码）"""
+        """Check if email configuration is complete (only requires email and auth code)"""
         return bool(self._email_config['sender'] and self._email_config['password'])
 
     def get_receivers_for_stocks(self, stock_codes: List[str]) -> List[str]:
@@ -334,33 +334,33 @@ class NotificationService:
         return result
     
     def _is_pushover_configured(self) -> bool:
-        """检查 Pushover 配置是否完整"""
+        """Check if Pushover configuration is complete"""
         return bool(self._pushover_config['user_key'] and self._pushover_config['api_token'])
     
     def is_available(self) -> bool:
-        """检查通知服务是否可用（至少有一个渠道或上下文渠道）"""
+        """Check if notification service is available (at least one channel or context channel)"""
         return len(self._available_channels) > 0 or self._has_context_channel()
     
     def get_available_channels(self) -> List[NotificationChannel]:
-        """获取所有已配置的渠道"""
+        """Get all configured channels"""
         return self._available_channels
     
     def get_channel_names(self) -> str:
-        """获取所有已配置渠道的名称"""
+        """Get names of all configured channels"""
         names = [ChannelDetector.get_channel_name(ch) for ch in self._available_channels]
         if self._has_context_channel():
-            names.append("钉钉会话")
+            names.append("DingTalk Session")
         return ', '.join(names)
 
     def _has_context_channel(self) -> bool:
-        """判断是否存在基于消息上下文的临时渠道（如钉钉会话、飞书会话）"""
+        """Check if there are context-based temporary channels (e.g. DingTalk session, Feishu session)"""
         return (
             self._extract_dingtalk_session_webhook() is not None
             or self._extract_feishu_reply_info() is not None
         )
 
     def _extract_dingtalk_session_webhook(self) -> Optional[str]:
-        """从来源消息中提取钉钉会话 Webhook（用于 Stream 模式回复）"""
+        """Extract DingTalk session Webhook from source message (for Stream mode reply)"""
         if not isinstance(self._source_message, BotMessage):
             return None
         raw_data = getattr(self._source_message, "raw_data", {}) or {}
@@ -378,10 +378,10 @@ class NotificationService:
 
     def _extract_feishu_reply_info(self) -> Optional[Dict[str, str]]:
         """
-        从来源消息中提取飞书回复信息（用于 Stream 模式回复）
-        
+        Extract Feishu reply info from source message (for Stream mode reply).
+
         Returns:
-            包含 chat_id 的字典，或 None
+            Dictionary containing chat_id, or None
         """
         if not isinstance(self._source_message, BotMessage):
             return None
@@ -394,10 +394,10 @@ class NotificationService:
 
     def send_to_context(self, content: str) -> bool:
         """
-        向基于消息上下文的渠道发送消息（例如钉钉 Stream 会话）
-        
+        Send message to context-based channels (e.g. DingTalk Stream session).
+
         Args:
-            content: Markdown 格式内容
+            content: Markdown formatted content
         """
         return self._send_via_source_context(content)
     
@@ -407,67 +407,67 @@ class NotificationService:
         report_date: Optional[str] = None
     ) -> str:
         """
-        生成 Markdown 格式的日报（详细版）
+        Generate Markdown-formatted daily report (detailed version).
 
         Args:
-            results: 分析结果列表
-            report_date: 报告日期（默认今天）
+            results: List of analysis results
+            report_date: Report date (defaults to today)
 
         Returns:
-            Markdown 格式的日报内容
+            Markdown formatted daily report content
         """
         if report_date is None:
             report_date = datetime.now().strftime('%Y-%m-%d')
 
-        # 标题
+        # Title
         report_lines = [
-            f"# 📅 {report_date} 股票智能分析报告",
+            f"# {report_date} Stock Analysis Report",
             "",
-            f"> 共分析 **{len(results)}** 只股票 | 报告生成时间：{datetime.now().strftime('%H:%M:%S')}",
+            f"> Analyzed **{len(results)}** stocks | Report generated at: {datetime.now().strftime('%H:%M:%S')}",
             "",
             "---",
             "",
         ]
-        
-        # 按评分排序（高分在前）
+
+        # Sort by score (highest first)
         sorted_results = sorted(
-            results, 
-            key=lambda x: x.sentiment_score, 
+            results,
+            key=lambda x: x.sentiment_score,
             reverse=True
         )
-        
-        # 统计信息 - 使用 decision_type 字段准确统计
+
+        # Statistics - use decision_type field for accurate counting
         buy_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'buy')
         sell_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'sell')
         hold_count = sum(1 for r in results if getattr(r, 'decision_type', '') in ('hold', ''))
         avg_score = sum(r.sentiment_score for r in results) / len(results) if results else 0
-        
+
         report_lines.extend([
-            "## 📊 操作建议汇总",
+            "## Operation Advice Summary",
             "",
-            "| 指标 | 数值 |",
+            "| Metric | Value |",
             "|------|------|",
-            f"| 🟢 建议买入/加仓 | **{buy_count}** 只 |",
-            f"| 🟡 建议持有/观望 | **{hold_count}** 只 |",
-            f"| 🔴 建议减仓/卖出 | **{sell_count}** 只 |",
-            f"| 📈 平均看多评分 | **{avg_score:.1f}** 分 |",
+            f"| Buy/Add | **{buy_count}** |",
+            f"| Hold/Wait | **{hold_count}** |",
+            f"| Reduce/Sell | **{sell_count}** |",
+            f"| Avg Bullish Score | **{avg_score:.1f}** |",
             "",
             "---",
             "",
         ])
         
-        # Issue #262: summary_only 时仅输出摘要，跳过个股详情
+        # Issue #262: summary_only mode outputs summary only, skips individual stock details
         if self._report_summary_only:
-            report_lines.extend(["## 📊 分析结果摘要", ""])
+            report_lines.extend(["## Analysis Results Summary", ""])
             for r in sorted_results:
                 emoji = r.get_emoji()
                 report_lines.append(
                     f"{emoji} **{r.name}({r.code})**: {r.operation_advice} | "
-                    f"评分 {r.sentiment_score} | {r.trend_prediction}"
+                    f"Score {r.sentiment_score} | {r.trend_prediction}"
                 )
         else:
-            report_lines.extend(["## 📈 个股详细分析", ""])
-            # 逐个股票的详细分析
+            report_lines.extend(["## Individual Stock Analysis", ""])
+            # Detailed analysis for each stock
             for result in sorted_results:
                 emoji = result.get_emoji()
                 confidence_stars = result.get_confidence_stars() if hasattr(result, 'get_confidence_stars') else '⭐⭐'
@@ -475,120 +475,120 @@ class NotificationService:
                 report_lines.extend([
                     f"### {emoji} {result.name} ({result.code})",
                     "",
-                    f"**操作建议：{result.operation_advice}** | **综合评分：{result.sentiment_score}分** | **趋势预测：{result.trend_prediction}** | **置信度：{confidence_stars}**",
+                    f"**Advice: {result.operation_advice}** | **Score: {result.sentiment_score}** | **Trend: {result.trend_prediction}** | **Confidence: {confidence_stars}**",
                     "",
                 ])
 
                 self._append_market_snapshot(report_lines, result)
                 
-                # 核心看点
+                # Key highlights
                 if hasattr(result, 'key_points') and result.key_points:
                     report_lines.extend([
-                        f"**🎯 核心看点**：{result.key_points}",
+                        f"**Key Highlights**: {result.key_points}",
                         "",
                     ])
                 
-                # 买入/卖出理由
+                # Buy/sell reasoning
                 if hasattr(result, 'buy_reason') and result.buy_reason:
                     report_lines.extend([
-                        f"**💡 操作理由**：{result.buy_reason}",
+                        f"**Operation Rationale**: {result.buy_reason}",
                         "",
                     ])
                 
-                # 走势分析
+                # Trend analysis
                 if hasattr(result, 'trend_analysis') and result.trend_analysis:
                     report_lines.extend([
-                        "#### 📉 走势分析",
+                        "#### Trend Analysis",
                         f"{result.trend_analysis}",
                         "",
                     ])
                 
-                # 短期/中期展望
+                # Short/medium term outlook
                 outlook_lines = []
                 if hasattr(result, 'short_term_outlook') and result.short_term_outlook:
-                    outlook_lines.append(f"- **短期（1-3日）**：{result.short_term_outlook}")
+                    outlook_lines.append(f"- **Short-term (1-3 days)**: {result.short_term_outlook}")
                 if hasattr(result, 'medium_term_outlook') and result.medium_term_outlook:
-                    outlook_lines.append(f"- **中期（1-2周）**：{result.medium_term_outlook}")
+                    outlook_lines.append(f"- **Medium-term (1-2 weeks)**: {result.medium_term_outlook}")
                 if outlook_lines:
                     report_lines.extend([
-                        "#### 🔮 市场展望",
+                        "#### Market Outlook",
                         *outlook_lines,
                         "",
                     ])
                 
-                # 技术面分析
+                # Technical analysis
                 tech_lines = []
                 if result.technical_analysis:
-                    tech_lines.append(f"**综合**：{result.technical_analysis}")
+                    tech_lines.append(f"**Overview**: {result.technical_analysis}")
                 if hasattr(result, 'ma_analysis') and result.ma_analysis:
-                    tech_lines.append(f"**均线**：{result.ma_analysis}")
+                    tech_lines.append(f"**Moving Averages**: {result.ma_analysis}")
                 if hasattr(result, 'volume_analysis') and result.volume_analysis:
-                    tech_lines.append(f"**量能**：{result.volume_analysis}")
+                    tech_lines.append(f"**Volume**: {result.volume_analysis}")
                 if hasattr(result, 'pattern_analysis') and result.pattern_analysis:
-                    tech_lines.append(f"**形态**：{result.pattern_analysis}")
+                    tech_lines.append(f"**Patterns**: {result.pattern_analysis}")
                 if tech_lines:
                     report_lines.extend([
-                        "#### 📊 技术面分析",
+                        "#### Technical Analysis",
                         *tech_lines,
                         "",
                     ])
                 
-                # 基本面分析
+                # Fundamental analysis
                 fund_lines = []
                 if hasattr(result, 'fundamental_analysis') and result.fundamental_analysis:
                     fund_lines.append(result.fundamental_analysis)
                 if hasattr(result, 'sector_position') and result.sector_position:
-                    fund_lines.append(f"**板块地位**：{result.sector_position}")
+                    fund_lines.append(f"**Sector Position**: {result.sector_position}")
                 if hasattr(result, 'company_highlights') and result.company_highlights:
-                    fund_lines.append(f"**公司亮点**：{result.company_highlights}")
+                    fund_lines.append(f"**Company Highlights**: {result.company_highlights}")
                 if fund_lines:
                     report_lines.extend([
-                        "#### 🏢 基本面分析",
+                        "#### Fundamental Analysis",
                         *fund_lines,
                         "",
                     ])
                 
-                # 消息面/情绪面
+                # News/sentiment
                 news_lines = []
                 if result.news_summary:
-                    news_lines.append(f"**新闻摘要**：{result.news_summary}")
+                    news_lines.append(f"**News Summary**: {result.news_summary}")
                 if hasattr(result, 'market_sentiment') and result.market_sentiment:
-                    news_lines.append(f"**市场情绪**：{result.market_sentiment}")
+                    news_lines.append(f"**Market Sentiment**: {result.market_sentiment}")
                 if hasattr(result, 'hot_topics') and result.hot_topics:
-                    news_lines.append(f"**相关热点**：{result.hot_topics}")
+                    news_lines.append(f"**Related Hot Topics**: {result.hot_topics}")
                 if news_lines:
                     report_lines.extend([
-                        "#### 📰 消息面/情绪面",
+                        "#### News/Sentiment",
                         *news_lines,
                         "",
                     ])
                 
-                # 综合分析
+                # Overall analysis
                 if result.analysis_summary:
                     report_lines.extend([
-                        "#### 📝 综合分析",
+                        "#### Overall Analysis",
                         result.analysis_summary,
                         "",
                     ])
                 
-                # 风险提示
+                # Risk warning
                 if hasattr(result, 'risk_warning') and result.risk_warning:
                     report_lines.extend([
-                        f"⚠️ **风险提示**：{result.risk_warning}",
+                        f"**Risk Warning**: {result.risk_warning}",
                         "",
                     ])
                 
-                # 数据来源说明
+                # Data source info
                 if hasattr(result, 'search_performed') and result.search_performed:
-                    report_lines.append("*🔍 已执行联网搜索*")
+                    report_lines.append("*Web search performed*")
                 if hasattr(result, 'data_sources') and result.data_sources:
-                    report_lines.append(f"*📋 数据来源：{result.data_sources}*")
-                
-                # 错误信息（如果有）
+                    report_lines.append(f"*Data sources: {result.data_sources}*")
+
+                # Error info (if any)
                 if not result.success and result.error_message:
                     report_lines.extend([
                         "",
-                        f"❌ **分析异常**：{result.error_message[:100]}",
+                        f"**Analysis Error**: {result.error_message[:100]}",
                     ])
                 
                 report_lines.extend([
@@ -597,14 +597,14 @@ class NotificationService:
                     "",
                 ])
         
-        # 底部信息（去除免责声明）
+        # Footer
         report_lines.extend([
             "",
-            f"*报告生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*",
+            f"*Report generated at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*",
         ])
-        
+
         return "\n".join(report_lines)
-    
+
     @staticmethod
     def _escape_md(name: str) -> str:
         """Escape markdown special characters in stock names (e.g. *ST → \\*ST)."""
@@ -621,7 +621,9 @@ class NotificationService:
             return str(value)
         if not value or value == 'N/A':
             return value
-        prefixes = ['理想买入点：', '次优买入点：', '止损位：', '目标位：',
+        prefixes = ['Ideal Buy Point: ', 'Secondary Buy Point: ', 'Stop Loss: ', 'Target: ',
+                     'Ideal Buy Point:', 'Secondary Buy Point:', 'Stop Loss:', 'Target:',
+                     '理想买入点：', '次优买入点：', '止损位：', '目标位：',
                      '理想买入点:', '次优买入点:', '止损位:', '目标位:']
         for prefix in prefixes:
             if value.startswith(prefix):
@@ -644,33 +646,43 @@ class NotificationService:
 
         # Advice-first lookup (exact match takes priority)
         advice_map = {
-            '强烈买入': ('强烈买入', '💚', '强买'),
-            '买入': ('买入', '🟢', '买入'),
-            '加仓': ('买入', '🟢', '买入'),
-            '持有': ('持有', '🟡', '持有'),
-            '观望': ('观望', '⚪', '观望'),
-            '减仓': ('减仓', '🟠', '减仓'),
-            '卖出': ('卖出', '🔴', '卖出'),
-            '强烈卖出': ('卖出', '🔴', '卖出'),
+            # English keys
+            'Strong Buy': ('Strong Buy', '💚', 'Strong Buy'),
+            'Buy': ('Buy', '🟢', 'Buy'),
+            'Add': ('Buy', '🟢', 'Buy'),
+            'Hold': ('Hold', '🟡', 'Hold'),
+            'Wait': ('Wait', '⚪', 'Wait'),
+            'Reduce': ('Reduce', '🟠', 'Reduce'),
+            'Sell': ('Sell', '🔴', 'Sell'),
+            'Strong Sell': ('Sell', '🔴', 'Sell'),
+            # Chinese keys for backward compatibility
+            '强烈买入': ('Strong Buy', '💚', 'Strong Buy'),
+            '买入': ('Buy', '🟢', 'Buy'),
+            '加仓': ('Buy', '🟢', 'Buy'),
+            '持有': ('Hold', '🟡', 'Hold'),
+            '观望': ('Wait', '⚪', 'Wait'),
+            '减仓': ('Reduce', '🟠', 'Reduce'),
+            '卖出': ('Sell', '🔴', 'Sell'),
+            '强烈卖出': ('Sell', '🔴', 'Sell'),
         }
         if advice in advice_map:
             return advice_map[advice]
 
         # Score-based fallback when advice is unrecognized
         if score >= 80:
-            return ('强烈买入', '💚', '强买')
+            return ('Strong Buy', '💚', 'Strong Buy')
         elif score >= 65:
-            return ('买入', '🟢', '买入')
+            return ('Buy', '🟢', 'Buy')
         elif score >= 55:
-            return ('持有', '🟡', '持有')
+            return ('Hold', '🟡', 'Hold')
         elif score >= 45:
-            return ('观望', '⚪', '观望')
+            return ('Wait', '⚪', 'Wait')
         elif score >= 35:
-            return ('减仓', '🟠', '减仓')
+            return ('Reduce', '🟠', 'Reduce')
         elif score < 35:
-            return ('卖出', '🔴', '卖出')
+            return ('Sell', '🔴', 'Sell')
         else:
-            return ('观望', '⚪', '观望')
+            return ('Wait', '⚪', 'Wait')
     
     def generate_dashboard_report(
         self,
@@ -678,39 +690,39 @@ class NotificationService:
         report_date: Optional[str] = None
     ) -> str:
         """
-        生成决策仪表盘格式的日报（详细版）
+        Generate decision dashboard formatted daily report (detailed version).
 
-        格式：市场概览 + 重要信息 + 核心结论 + 数据透视 + 作战计划
+        Format: Market Overview + Key Info + Core Conclusion + Data Perspective + Battle Plan
 
         Args:
-            results: 分析结果列表
-            report_date: 报告日期（默认今天）
+            results: List of analysis results
+            report_date: Report date (defaults to today)
 
         Returns:
-            Markdown 格式的决策仪表盘日报
+            Markdown formatted decision dashboard report
         """
         if report_date is None:
             report_date = datetime.now().strftime('%Y-%m-%d')
 
-        # 按评分排序（高分在前）
+        # Sort by score (highest first)
         sorted_results = sorted(results, key=lambda x: x.sentiment_score, reverse=True)
 
-        # 统计信息 - 使用 decision_type 字段准确统计
+        # Statistics - use decision_type field for accurate counting
         buy_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'buy')
         sell_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'sell')
         hold_count = sum(1 for r in results if getattr(r, 'decision_type', '') in ('hold', ''))
 
         report_lines = [
-            f"# 🎯 {report_date} 决策仪表盘",
+            f"# {report_date} Decision Dashboard",
             "",
-            f"> 共分析 **{len(results)}** 只股票 | 🟢买入:{buy_count} 🟡观望:{hold_count} 🔴卖出:{sell_count}",
+            f"> Analyzed **{len(results)}** stocks | Buy:{buy_count} Hold:{hold_count} Sell:{sell_count}",
             "",
         ]
 
-        # === 新增：分析结果摘要 (Issue #112) ===
+        # === Analysis Results Summary (Issue #112) ===
         if results:
             report_lines.extend([
-                "## 📊 分析结果摘要",
+                "## Analysis Results Summary",
                 "",
             ])
             for r in sorted_results:
@@ -718,7 +730,7 @@ class NotificationService:
                 display_name = self._escape_md(r.name)
                 report_lines.append(
                     f"{signal_emoji} **{display_name}({r.code})**: {r.operation_advice} | "
-                    f"评分 {r.sentiment_score} | {r.trend_prediction}"
+                    f"Score {r.sentiment_score} | {r.trend_prediction}"
                 )
             report_lines.extend([
                 "",
@@ -726,14 +738,14 @@ class NotificationService:
                 "",
             ])
 
-        # 逐个股票的决策仪表盘（Issue #262: summary_only 时跳过详情）
+        # Per-stock decision dashboard (Issue #262: skip details in summary_only mode)
         if not self._report_summary_only:
             for result in sorted_results:
                 signal_text, signal_emoji, signal_tag = self._get_signal_level(result)
                 dashboard = result.dashboard if hasattr(result, 'dashboard') and result.dashboard else {}
                 
-                # 股票名称（优先使用 dashboard 或 result 中的名称，转义 *ST 等特殊字符）
-                raw_name = result.name if result.name and not result.name.startswith('股票') else f'股票{result.code}'
+                # Stock name (prefer dashboard or result name, escape *ST and other special chars)
+                raw_name = result.name if result.name and not result.name.startswith('Stock') else f'Stock {result.code}'
                 stock_name = self._escape_md(raw_name)
                 
                 report_lines.extend([
@@ -741,68 +753,68 @@ class NotificationService:
                     "",
                 ])
                 
-                # ========== 舆情与基本面概览（放在最前面）==========
+                # ========== Intelligence & Fundamentals Overview (placed first) ==========
                 intel = dashboard.get('intelligence', {}) if dashboard else {}
                 if intel:
                     report_lines.extend([
-                        "### 📰 重要信息速览",
+                        "### Key Information",
                         "",
                     ])
-                    # 舆情情绪总结
+                    # Sentiment summary
                     if intel.get('sentiment_summary'):
-                        report_lines.append(f"**💭 舆情情绪**: {intel['sentiment_summary']}")
-                    # 业绩预期
+                        report_lines.append(f"**Sentiment**: {intel['sentiment_summary']}")
+                    # Earnings outlook
                     if intel.get('earnings_outlook'):
-                        report_lines.append(f"**📊 业绩预期**: {intel['earnings_outlook']}")
-                    # 风险警报（醒目显示）
+                        report_lines.append(f"**Earnings Outlook**: {intel['earnings_outlook']}")
+                    # Risk alerts (highlighted)
                     risk_alerts = intel.get('risk_alerts', [])
                     if risk_alerts:
                         report_lines.append("")
-                        report_lines.append("**🚨 风险警报**:")
+                        report_lines.append("**Risk Alerts**:")
                         for alert in risk_alerts:
                             report_lines.append(f"- {alert}")
-                    # 利好催化
+                    # Positive catalysts
                     catalysts = intel.get('positive_catalysts', [])
                     if catalysts:
                         report_lines.append("")
-                        report_lines.append("**✨ 利好催化**:")
+                        report_lines.append("**Positive Catalysts**:")
                         for cat in catalysts:
                             report_lines.append(f"- {cat}")
-                    # 最新消息
+                    # Latest news
                     if intel.get('latest_news'):
                         report_lines.append("")
-                        report_lines.append(f"**📢 最新动态**: {intel['latest_news']}")
+                        report_lines.append(f"**Latest News**: {intel['latest_news']}")
                     report_lines.append("")
                 
-                # ========== 核心结论 ==========
+                # ========== Core Conclusion ==========
                 core = dashboard.get('core_conclusion', {}) if dashboard else {}
                 one_sentence = core.get('one_sentence', result.analysis_summary)
-                time_sense = core.get('time_sensitivity', '本周内')
+                time_sense = core.get('time_sensitivity', 'This week')
                 pos_advice = core.get('position_advice', {})
-                
+
                 report_lines.extend([
-                    "### 📌 核心结论",
+                    "### Core Conclusion",
                     "",
                     f"**{signal_emoji} {signal_text}** | {result.trend_prediction}",
                     "",
-                    f"> **一句话决策**: {one_sentence}",
+                    f"> **One-line Decision**: {one_sentence}",
                     "",
-                    f"⏰ **时效性**: {time_sense}",
+                    f"**Time Sensitivity**: {time_sense}",
                     "",
                 ])
-                # 持仓分类建议
+                # Position-based advice
                 if pos_advice:
                     report_lines.extend([
-                        "| 持仓情况 | 操作建议 |",
+                        "| Position Status | Advice |",
                         "|---------|---------|",
-                        f"| 🆕 **空仓者** | {pos_advice.get('no_position', result.operation_advice)} |",
-                        f"| 💼 **持仓者** | {pos_advice.get('has_position', '继续持有')} |",
+                        f"| **No Position** | {pos_advice.get('no_position', result.operation_advice)} |",
+                        f"| **Holding** | {pos_advice.get('has_position', 'Continue holding')} |",
                         "",
                     ])
 
                 self._append_market_snapshot(report_lines, result)
                 
-                # ========== 数据透视 ==========
+                # ========== Data Perspective ==========
                 data_persp = dashboard.get('data_perspective', {}) if dashboard else {}
                 if data_persp:
                     trend_data = data_persp.get('trend_status', {})
@@ -811,118 +823,118 @@ class NotificationService:
                     chip_data = data_persp.get('chip_structure', {})
                     
                     report_lines.extend([
-                        "### 📊 数据透视",
+                        "### Data Perspective",
                         "",
                     ])
-                    # 趋势状态
+                    # Trend status
                     if trend_data:
-                        is_bullish = "✅ 是" if trend_data.get('is_bullish', False) else "❌ 否"
+                        is_bullish = "Yes" if trend_data.get('is_bullish', False) else "No"
                         report_lines.extend([
-                            f"**均线排列**: {trend_data.get('ma_alignment', 'N/A')} | 多头排列: {is_bullish} | 趋势强度: {trend_data.get('trend_score', 'N/A')}/100",
+                            f"**MA Alignment**: {trend_data.get('ma_alignment', 'N/A')} | Bullish Alignment: {is_bullish} | Trend Strength: {trend_data.get('trend_score', 'N/A')}/100",
                             "",
                         ])
-                    # 价格位置
+                    # Price position
                     if price_data:
                         bias_status = price_data.get('bias_status', 'N/A')
-                        bias_emoji = "✅" if bias_status == "安全" else ("⚠️" if bias_status == "警戒" else "🚨")
+                        bias_emoji = "OK" if bias_status in ("安全", "Safe") else ("Warning" if bias_status in ("警戒", "Warning") else "Alert")
                         report_lines.extend([
-                            "| 价格指标 | 数值 |",
+                            "| Price Indicator | Value |",
                             "|---------|------|",
-                            f"| 当前价 | {price_data.get('current_price', 'N/A')} |",
+                            f"| Current Price | {price_data.get('current_price', 'N/A')} |",
                             f"| MA5 | {price_data.get('ma5', 'N/A')} |",
                             f"| MA10 | {price_data.get('ma10', 'N/A')} |",
                             f"| MA20 | {price_data.get('ma20', 'N/A')} |",
-                            f"| 乖离率(MA5) | {price_data.get('bias_ma5', 'N/A')}% {bias_emoji}{bias_status} |",
-                            f"| 支撑位 | {price_data.get('support_level', 'N/A')} |",
-                            f"| 压力位 | {price_data.get('resistance_level', 'N/A')} |",
+                            f"| Bias(MA5) | {price_data.get('bias_ma5', 'N/A')}% {bias_emoji} |",
+                            f"| Support | {price_data.get('support_level', 'N/A')} |",
+                            f"| Resistance | {price_data.get('resistance_level', 'N/A')} |",
                             "",
                         ])
-                    # 量能分析
+                    # Volume analysis
                     if vol_data:
                         report_lines.extend([
-                            f"**量能**: 量比 {vol_data.get('volume_ratio', 'N/A')} ({vol_data.get('volume_status', '')}) | 换手率 {vol_data.get('turnover_rate', 'N/A')}%",
-                            f"💡 *{vol_data.get('volume_meaning', '')}*",
+                            f"**Volume**: Volume Ratio {vol_data.get('volume_ratio', 'N/A')} ({vol_data.get('volume_status', '')}) | Turnover Rate {vol_data.get('turnover_rate', 'N/A')}%",
+                            f"*{vol_data.get('volume_meaning', '')}*",
                             "",
                         ])
-                    # 筹码结构
+                    # Chip structure
                     if chip_data:
                         chip_health = chip_data.get('chip_health', 'N/A')
-                        chip_emoji = "✅" if chip_health == "健康" else ("⚠️" if chip_health == "一般" else "🚨")
+                        chip_status = "Good" if chip_health in ("健康", "Healthy") else ("Fair" if chip_health in ("一般", "Fair") else "Poor")
                         report_lines.extend([
-                            f"**筹码**: 获利比例 {chip_data.get('profit_ratio', 'N/A')} | 平均成本 {chip_data.get('avg_cost', 'N/A')} | 集中度 {chip_data.get('concentration', 'N/A')} {chip_emoji}{chip_health}",
+                            f"**Chip Structure**: Profit Ratio {chip_data.get('profit_ratio', 'N/A')} | Avg Cost {chip_data.get('avg_cost', 'N/A')} | Concentration {chip_data.get('concentration', 'N/A')} {chip_status}",
                             "",
                         ])
                 
-                # ========== 作战计划 ==========
+                # ========== Battle Plan ==========
                 battle = dashboard.get('battle_plan', {}) if dashboard else {}
                 if battle:
                     report_lines.extend([
-                        "### 🎯 作战计划",
+                        "### Battle Plan",
                         "",
                     ])
-                    # 狙击点位
+                    # Sniper points
                     sniper = battle.get('sniper_points', {})
                     if sniper:
                         report_lines.extend([
-                            "**📍 狙击点位**",
+                            "**Sniper Points**",
                             "",
-                            "| 点位类型 | 价格 |",
+                            "| Point Type | Price |",
                             "|---------|------|",
-                            f"| 🎯 理想买入点 | {self._clean_sniper_value(sniper.get('ideal_buy', 'N/A'))} |",
-                            f"| 🔵 次优买入点 | {self._clean_sniper_value(sniper.get('secondary_buy', 'N/A'))} |",
-                            f"| 🛑 止损位 | {self._clean_sniper_value(sniper.get('stop_loss', 'N/A'))} |",
-                            f"| 🎊 目标位 | {self._clean_sniper_value(sniper.get('take_profit', 'N/A'))} |",
+                            f"| Ideal Buy Point | {self._clean_sniper_value(sniper.get('ideal_buy', 'N/A'))} |",
+                            f"| Secondary Buy Point | {self._clean_sniper_value(sniper.get('secondary_buy', 'N/A'))} |",
+                            f"| Stop Loss | {self._clean_sniper_value(sniper.get('stop_loss', 'N/A'))} |",
+                            f"| Target | {self._clean_sniper_value(sniper.get('take_profit', 'N/A'))} |",
                             "",
                         ])
-                    # 仓位策略
+                    # Position strategy
                     position = battle.get('position_strategy', {})
                     if position:
                         report_lines.extend([
-                            f"**💰 仓位建议**: {position.get('suggested_position', 'N/A')}",
-                            f"- 建仓策略: {position.get('entry_plan', 'N/A')}",
-                            f"- 风控策略: {position.get('risk_control', 'N/A')}",
+                            f"**Position Advice**: {position.get('suggested_position', 'N/A')}",
+                            f"- Entry Strategy: {position.get('entry_plan', 'N/A')}",
+                            f"- Risk Control: {position.get('risk_control', 'N/A')}",
                             "",
                         ])
-                    # 检查清单
+                    # Action checklist
                     checklist = battle.get('action_checklist', []) if battle else []
                     if checklist:
                         report_lines.extend([
-                            "**✅ 检查清单**",
+                            "**Action Checklist**",
                             "",
                         ])
                         for item in checklist:
                             report_lines.append(f"- {item}")
                         report_lines.append("")
                 
-                # 如果没有 dashboard，显示传统格式
+                # If no dashboard, show traditional format
                 if not dashboard:
-                    # 操作理由
+                    # Operation rationale
                     if result.buy_reason:
                         report_lines.extend([
-                            f"**💡 操作理由**: {result.buy_reason}",
+                            f"**Operation Rationale**: {result.buy_reason}",
                             "",
                         ])
-                    # 风险提示
+                    # Risk warning
                     if result.risk_warning:
                         report_lines.extend([
-                            f"**⚠️ 风险提示**: {result.risk_warning}",
+                            f"**Risk Warning**: {result.risk_warning}",
                             "",
                         ])
-                    # 技术面分析
+                    # Technical analysis
                     if result.ma_analysis or result.volume_analysis:
                         report_lines.extend([
-                            "### 📊 技术面",
+                            "### Technical Analysis",
                             "",
                         ])
                         if result.ma_analysis:
-                            report_lines.append(f"**均线**: {result.ma_analysis}")
+                            report_lines.append(f"**MA**: {result.ma_analysis}")
                         if result.volume_analysis:
-                            report_lines.append(f"**量能**: {result.volume_analysis}")
+                            report_lines.append(f"**Volume**: {result.volume_analysis}")
                         report_lines.append("")
-                    # 消息面
+                    # News
                     if result.news_summary:
                         report_lines.extend([
-                            "### 📰 消息面",
+                            "### News",
                             f"{result.news_summary}",
                             "",
                         ])
@@ -932,53 +944,53 @@ class NotificationService:
                     "",
                 ])
         
-        # 底部（去除免责声明）
+        # Footer
         report_lines.extend([
             "",
-            f"*报告生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*",
+            f"*Report generated at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*",
         ])
-        
+
         return "\n".join(report_lines)
-    
+
     def generate_wechat_dashboard(self, results: List[AnalysisResult]) -> str:
         """
-        生成企业微信决策仪表盘精简版（控制在4000字符内）
-        
-        只保留核心结论和狙击点位
-        
+        Generate compact WeChat Work decision dashboard (within 4000 chars).
+
+        Only keeps core conclusions and sniper points.
+
         Args:
-            results: 分析结果列表
-            
+            results: List of analysis results
+
         Returns:
-            精简版决策仪表盘
+            Compact decision dashboard
         """
         report_date = datetime.now().strftime('%Y-%m-%d')
         
-        # 按评分排序
+        # Sort by score
         sorted_results = sorted(results, key=lambda x: x.sentiment_score, reverse=True)
-        
-        # 统计 - 使用 decision_type 字段准确统计
+
+        # Statistics - use decision_type field for accurate counting
         buy_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'buy')
         sell_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'sell')
         hold_count = sum(1 for r in results if getattr(r, 'decision_type', '') in ('hold', ''))
-        
+
         lines = [
-            f"## 🎯 {report_date} 决策仪表盘",
+            f"## {report_date} Decision Dashboard",
             "",
-            f"> {len(results)}只股票 | 🟢买入:{buy_count} 🟡观望:{hold_count} 🔴卖出:{sell_count}",
+            f"> {len(results)} stocks | Buy:{buy_count} Hold:{hold_count} Sell:{sell_count}",
             "",
         ]
-        
-        # Issue #262: summary_only 时仅输出摘要列表
+
+        # Issue #262: summary_only mode outputs summary list only
         if self._report_summary_only:
-            lines.append("**📊 分析结果摘要**")
+            lines.append("**Analysis Results Summary**")
             lines.append("")
             for r in sorted_results:
                 _, signal_emoji, _ = self._get_signal_level(r)
-                stock_name = self._escape_md(r.name if r.name and not r.name.startswith('股票') else f'股票{r.code}')
+                stock_name = self._escape_md(r.name if r.name and not r.name.startswith('Stock') else f'Stock {r.code}')
                 lines.append(
                     f"{signal_emoji} **{stock_name}({r.code})**: {r.operation_advice} | "
-                    f"评分 {r.sentiment_score} | {r.trend_prediction}"
+                    f"Score {r.sentiment_score} | {r.trend_prediction}"
                 )
         else:
             for result in sorted_results:
@@ -988,53 +1000,53 @@ class NotificationService:
                 battle = dashboard.get('battle_plan', {}) if dashboard else {}
                 intel = dashboard.get('intelligence', {}) if dashboard else {}
                 
-                # 股票名称
-                stock_name = result.name if result.name and not result.name.startswith('股票') else f'股票{result.code}'
+                # Stock name
+                stock_name = result.name if result.name and not result.name.startswith('Stock') else f'Stock {result.code}'
                 stock_name = self._escape_md(stock_name)
-                
-                # 标题行：信号等级 + 股票名称
+
+                # Title line: signal level + stock name
                 lines.append(f"### {signal_emoji} **{signal_text}** | {stock_name}({result.code})")
                 lines.append("")
                 
-                # 核心决策（一句话）
+                # Core decision (one sentence)
                 one_sentence = core.get('one_sentence', result.analysis_summary) if core else result.analysis_summary
                 if one_sentence:
                     lines.append(f"📌 **{one_sentence[:80]}**")
                     lines.append("")
                 
-                # 重要信息区（舆情+基本面）
+                # Key information (intelligence + fundamentals)
                 info_lines = []
-                
-                # 业绩预期
+
+                # Earnings outlook
                 if intel.get('earnings_outlook'):
                     outlook = intel['earnings_outlook'][:60]
-                    info_lines.append(f"📊 业绩: {outlook}")
+                    info_lines.append(f"Earnings: {outlook}")
                 if intel.get('sentiment_summary'):
                     sentiment = intel['sentiment_summary'][:50]
-                    info_lines.append(f"💭 舆情: {sentiment}")
+                    info_lines.append(f"Sentiment: {sentiment}")
                 if info_lines:
                     lines.extend(info_lines)
                     lines.append("")
                 
-                # 风险警报（最重要，醒目显示）
+                # Risk alerts (most important, highlighted)
                 risks = intel.get('risk_alerts', []) if intel else []
                 if risks:
-                    lines.append("🚨 **风险**:")
-                    for risk in risks[:2]:  # 最多显示2条
+                    lines.append("**Risks**:")
+                    for risk in risks[:2]:  # Show max 2
                         risk_text = risk[:50] + "..." if len(risk) > 50 else risk
                         lines.append(f"   • {risk_text}")
                     lines.append("")
                 
-                # 利好催化
+                # Positive catalysts
                 catalysts = intel.get('positive_catalysts', []) if intel else []
                 if catalysts:
-                    lines.append("✨ **利好**:")
-                    for cat in catalysts[:2]:  # 最多显示2条
+                    lines.append("**Catalysts**:")
+                    for cat in catalysts[:2]:  # Show max 2
                         cat_text = cat[:50] + "..." if len(cat) > 50 else cat
                         lines.append(f"   • {cat_text}")
                     lines.append("")
                 
-                # 狙击点位
+                # Sniper points
                 sniper = battle.get('sniper_points', {}) if battle else {}
                 if sniper:
                     ideal_buy = sniper.get('ideal_buy', '')
@@ -1042,33 +1054,33 @@ class NotificationService:
                     take_profit = sniper.get('take_profit', '')
                     points = []
                     if ideal_buy:
-                        points.append(f"🎯买点:{ideal_buy[:15]}")
+                        points.append(f"Buy:{ideal_buy[:15]}")
                     if stop_loss:
-                        points.append(f"🛑止损:{stop_loss[:15]}")
+                        points.append(f"Stop:{stop_loss[:15]}")
                     if take_profit:
-                        points.append(f"🎊目标:{take_profit[:15]}")
+                        points.append(f"Target:{take_profit[:15]}")
                     if points:
                         lines.append(" | ".join(points))
                         lines.append("")
                 
-                # 持仓建议
+                # Position advice
                 pos_advice = core.get('position_advice', {}) if core else {}
                 if pos_advice:
                     no_pos = pos_advice.get('no_position', '')
                     has_pos = pos_advice.get('has_position', '')
                     if no_pos:
-                        lines.append(f"🆕 空仓者: {no_pos[:50]}")
+                        lines.append(f"No Position: {no_pos[:50]}")
                     if has_pos:
-                        lines.append(f"💼 持仓者: {has_pos[:50]}")
+                        lines.append(f"Holding: {has_pos[:50]}")
                     lines.append("")
                 
-                # 检查清单简化版
+                # Simplified checklist
                 checklist = battle.get('action_checklist', []) if battle else []
                 if checklist:
-                    # 只显示不通过的项目
+                    # Only show failed items
                     failed_checks = [c for c in checklist if c.startswith('❌') or c.startswith('⚠️')]
                     if failed_checks:
-                        lines.append("**检查未通过项**:")
+                        lines.append("**Failed Checks**:")
                         for check in failed_checks[:3]:
                             lines.append(f"   {check[:40]}")
                         lines.append("")
@@ -1076,8 +1088,8 @@ class NotificationService:
                 lines.append("---")
                 lines.append("")
         
-        # 底部
-        lines.append(f"*生成时间: {datetime.now().strftime('%H:%M')}*")
+        # Footer
+        lines.append(f"*Generated at: {datetime.now().strftime('%H:%M')}*")
         
         content = "\n".join(lines)
         
@@ -1085,62 +1097,62 @@ class NotificationService:
     
     def generate_wechat_summary(self, results: List[AnalysisResult]) -> str:
         """
-        生成企业微信精简版日报（控制在4000字符内）
+        Generate compact WeChat Work daily report (within 4000 chars).
 
         Args:
-            results: 分析结果列表
+            results: List of analysis results
 
         Returns:
-            精简版 Markdown 内容
+            Compact Markdown content
         """
         report_date = datetime.now().strftime('%Y-%m-%d')
 
-        # 按评分排序
+        # Sort by score
         sorted_results = sorted(results, key=lambda x: x.sentiment_score, reverse=True)
 
-        # 统计 - 使用 decision_type 字段准确统计
+        # Statistics - use decision_type field for accurate counting
         buy_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'buy')
         sell_count = sum(1 for r in results if getattr(r, 'decision_type', '') == 'sell')
         hold_count = sum(1 for r in results if getattr(r, 'decision_type', '') in ('hold', ''))
         avg_score = sum(r.sentiment_score for r in results) / len(results) if results else 0
 
         lines = [
-            f"## 📅 {report_date} 股票分析报告",
+            f"## {report_date} Stock Analysis Report",
             "",
-            f"> 共 **{len(results)}** 只 | 🟢买入:{buy_count} 🟡持有:{hold_count} 🔴卖出:{sell_count} | 均分:{avg_score:.0f}",
+            f"> Total **{len(results)}** | Buy:{buy_count} Hold:{hold_count} Sell:{sell_count} | Avg:{avg_score:.0f}",
             "",
         ]
-        
-        # 每只股票精简信息（控制长度）
+
+        # Compact info per stock (length controlled)
         for result in sorted_results:
             emoji = result.get_emoji()
-            
-            # 核心信息行
+
+            # Core info line
             lines.append(f"### {emoji} {result.name}({result.code})")
-            lines.append(f"**{result.operation_advice}** | 评分:{result.sentiment_score} | {result.trend_prediction}")
-            
-            # 操作理由（截断）
+            lines.append(f"**{result.operation_advice}** | Score:{result.sentiment_score} | {result.trend_prediction}")
+
+            # Operation rationale (truncated)
             if hasattr(result, 'buy_reason') and result.buy_reason:
                 reason = result.buy_reason[:80] + "..." if len(result.buy_reason) > 80 else result.buy_reason
                 lines.append(f"💡 {reason}")
             
-            # 核心看点
+            # Key highlights
             if hasattr(result, 'key_points') and result.key_points:
                 points = result.key_points[:60] + "..." if len(result.key_points) > 60 else result.key_points
                 lines.append(f"🎯 {points}")
             
-            # 风险提示（截断）
+            # Risk warning (truncated)
             if hasattr(result, 'risk_warning') and result.risk_warning:
                 risk = result.risk_warning[:50] + "..." if len(result.risk_warning) > 50 else result.risk_warning
                 lines.append(f"⚠️ {risk}")
             
             lines.append("")
         
-        # 底部
+        # Footer
         lines.extend([
             "---",
-            "*AI生成，仅供参考，不构成投资建议*",
-            f"*详细报告见 reports/report_{report_date.replace('-', '')}.md*"
+            "*AI-generated, for reference only, not investment advice*",
+            f"*See detailed report at reports/report_{report_date.replace('-', '')}.md*"
         ])
         
         content = "\n".join(lines)
@@ -1149,15 +1161,15 @@ class NotificationService:
     
     def generate_single_stock_report(self, result: AnalysisResult) -> str:
         """
-        生成单只股票的分析报告（用于单股推送模式 #55）
-        
-        格式精简但信息完整，适合每分析完一只股票立即推送
-        
+        Generate single stock analysis report (for per-stock push mode #55).
+
+        Compact but complete format, suitable for pushing immediately after each stock analysis.
+
         Args:
-            result: 单只股票的分析结果
-            
+            result: Single stock analysis result
+
         Returns:
-            Markdown 格式的单股报告
+            Markdown formatted single stock report
         """
         report_date = datetime.now().strftime('%Y-%m-%d %H:%M')
         signal_text, signal_emoji, _ = self._get_signal_level(result)
@@ -1166,76 +1178,76 @@ class NotificationService:
         battle = dashboard.get('battle_plan', {}) if dashboard else {}
         intel = dashboard.get('intelligence', {}) if dashboard else {}
         
-        # 股票名称（转义 *ST 等特殊字符）
-        raw_name = result.name if result.name and not result.name.startswith('股票') else f'股票{result.code}'
+        # Stock name (escape *ST and other special chars)
+        raw_name = result.name if result.name and not result.name.startswith('Stock') else f'Stock {result.code}'
         stock_name = self._escape_md(raw_name)
         
         lines = [
             f"## {signal_emoji} {stock_name} ({result.code})",
             "",
-            f"> {report_date} | 评分: **{result.sentiment_score}** | {result.trend_prediction}",
+            f"> {report_date} | Score: **{result.sentiment_score}** | {result.trend_prediction}",
             "",
         ]
 
         self._append_market_snapshot(lines, result)
         
-        # 核心决策（一句话）
+        # Core decision (one sentence)
         one_sentence = core.get('one_sentence', result.analysis_summary) if core else result.analysis_summary
         if one_sentence:
             lines.extend([
-                "### 📌 核心结论",
+                "### Core Conclusion",
                 "",
                 f"**{signal_text}**: {one_sentence}",
                 "",
             ])
         
-        # 重要信息（舆情+基本面）
+        # Key information (intelligence + fundamentals)
         info_added = False
         if intel:
             if intel.get('earnings_outlook'):
                 if not info_added:
-                    lines.append("### 📰 重要信息")
+                    lines.append("### Key Information")
                     lines.append("")
                     info_added = True
-                lines.append(f"📊 **业绩预期**: {intel['earnings_outlook'][:100]}")
-            
+                lines.append(f"**Earnings Outlook**: {intel['earnings_outlook'][:100]}")
+
             if intel.get('sentiment_summary'):
                 if not info_added:
-                    lines.append("### 📰 重要信息")
+                    lines.append("### Key Information")
                     lines.append("")
                     info_added = True
-                lines.append(f"💭 **舆情情绪**: {intel['sentiment_summary'][:80]}")
-            
-            # 风险警报
+                lines.append(f"**Sentiment**: {intel['sentiment_summary'][:80]}")
+
+            # Risk alerts
             risks = intel.get('risk_alerts', [])
             if risks:
                 if not info_added:
-                    lines.append("### 📰 重要信息")
+                    lines.append("### Key Information")
                     lines.append("")
                     info_added = True
                 lines.append("")
-                lines.append("🚨 **风险警报**:")
+                lines.append("**Risk Alerts**:")
                 for risk in risks[:3]:
                     lines.append(f"- {risk[:60]}")
-            
-            # 利好催化
+
+            # Positive catalysts
             catalysts = intel.get('positive_catalysts', [])
             if catalysts:
                 lines.append("")
-                lines.append("✨ **利好催化**:")
+                lines.append("**Positive Catalysts**:")
                 for cat in catalysts[:3]:
                     lines.append(f"- {cat[:60]}")
         
         if info_added:
             lines.append("")
         
-        # 狙击点位
+        # Sniper entry points
         sniper = battle.get('sniper_points', {}) if battle else {}
         if sniper:
             lines.extend([
-                "### 🎯 操作点位",
+                "### Entry Points",
                 "",
-                "| 买点 | 止损 | 目标 |",
+                "| Buy | Stop Loss | Target |",
                 "|------|------|------|",
             ])
             ideal_buy = sniper.get('ideal_buy', '-')
@@ -1244,34 +1256,34 @@ class NotificationService:
             lines.append(f"| {ideal_buy} | {stop_loss} | {take_profit} |")
             lines.append("")
         
-        # 持仓建议
+        # Position advice
         pos_advice = core.get('position_advice', {}) if core else {}
         if pos_advice:
             lines.extend([
-                "### 💼 持仓建议",
+                "### Position Advice",
                 "",
-                f"- 🆕 **空仓者**: {pos_advice.get('no_position', result.operation_advice)}",
-                f"- 💼 **持仓者**: {pos_advice.get('has_position', '继续持有')}",
+                f"- **No Position**: {pos_advice.get('no_position', result.operation_advice)}",
+                f"- **Holding**: {pos_advice.get('has_position', 'Continue holding')}",
                 "",
             ])
         
         lines.extend([
             "---",
-            "*AI生成，仅供参考，不构成投资建议*",
+            "*AI-generated, for reference only, not investment advice*",
         ])
         
         return "\n".join(lines)
 
     # Display name mapping for realtime data sources
     _SOURCE_DISPLAY_NAMES = {
-        "tencent": "腾讯财经",
-        "akshare_em": "东方财富",
-        "akshare_sina": "新浪财经",
-        "akshare_qq": "腾讯财经",
-        "efinance": "东方财富(efinance)",
+        "tencent": "Tencent Finance",
+        "akshare_em": "East Money",
+        "akshare_sina": "Sina Finance",
+        "akshare_qq": "Tencent Finance",
+        "efinance": "East Money (efinance)",
         "tushare": "Tushare Pro",
-        "sina": "新浪财经",
-        "fallback": "降级兜底",
+        "sina": "Sina Finance",
+        "fallback": "Fallback",
     }
 
     def _append_market_snapshot(self, lines: List[str], result: AnalysisResult) -> None:
@@ -1280,9 +1292,9 @@ class NotificationService:
             return
 
         lines.extend([
-            "### 📈 当日行情",
+            "### Market Data",
             "",
-            "| 收盘 | 昨收 | 开盘 | 最高 | 最低 | 涨跌幅 | 涨跌额 | 振幅 | 成交量 | 成交额 |",
+            "| Close | Prev Close | Open | High | Low | Change% | Change | Amplitude | Volume | Amount |",
             "|------|------|------|------|------|-------|-------|------|--------|--------|",
             f"| {snapshot.get('close', 'N/A')} | {snapshot.get('prev_close', 'N/A')} | "
             f"{snapshot.get('open', 'N/A')} | {snapshot.get('high', 'N/A')} | "
@@ -1296,7 +1308,7 @@ class NotificationService:
             display_source = self._SOURCE_DISPLAY_NAMES.get(raw_source, raw_source)
             lines.extend([
                 "",
-                "| 当前价 | 量比 | 换手率 | 行情来源 |",
+                "| Price | Vol Ratio | Turnover Rate | Source |",
                 "|-------|------|--------|----------|",
                 f"| {snapshot.get('price', 'N/A')} | {snapshot.get('volume_ratio', 'N/A')} | "
                 f"{snapshot.get('turnover_rate', 'N/A')} | {display_source} |",
@@ -1306,57 +1318,42 @@ class NotificationService:
     
     def send_to_wechat(self, content: str) -> bool:
         """
-        推送消息到企业微信机器人
-        
-        企业微信 Webhook 消息格式：
-        支持 markdown 类型以及 text 类型, markdown 类型在微信中无法展示，可以使用 text 类型,
-        markdown 类型会解析 markdown 格式,text 类型会直接发送纯文本。
+        Push message to WeChat Work bot.
 
-        markdown 类型示例：
-        {
-            "msgtype": "markdown",
-            "markdown": {
-                "content": "## 标题\n\n内容"
-            }
-        }
-        
-        text 类型示例：
-        {
-            "msgtype": "text",
-            "text": {
-                "content": "内容"
-            }
-        }
+        WeChat Work Webhook message format:
+        Supports markdown and text types. Markdown type cannot render in mobile WeChat,
+        use text type instead. Markdown type parses markdown format, text type sends plain text.
 
-        注意：企业微信 Markdown 限制 4096 字节（非字符）, Text 类型限制 2048 字节，超长内容会自动分批发送
-        可通过环境变量 WECHAT_MAX_BYTES 调整限制值
-        
+        Note: WeChat Work Markdown limit is 4096 bytes (not chars), Text type limit is 2048 bytes.
+        Long content will be auto-chunked for sending.
+        Adjustable via WECHAT_MAX_BYTES env variable.
+
         Args:
-            content: Markdown 格式的消息内容
-            
+            content: Markdown formatted message content
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if not self._wechat_url:
-            logger.warning("企业微信 Webhook 未配置，跳过推送")
+            logger.warning("WeChat Work Webhook not configured, skipping push")
             return False
-        
-        # 根据消息类型动态限制上限，避免 text 类型超过企业微信 2048 字节限制
+
+        # Dynamic limit based on message type to avoid exceeding WeChat Work 2048 byte limit for text
         if self._wechat_msg_type == 'text':
-            max_bytes = min(self._wechat_max_bytes, 2000)  # 预留一定字节给系统/分页标记
+            max_bytes = min(self._wechat_max_bytes, 2000)  # Reserve bytes for system/pagination markers
         else:
-            max_bytes = self._wechat_max_bytes  # markdown 默认 4000 字节
-        
-        # 检查字节长度，超长则分批发送
+            max_bytes = self._wechat_max_bytes  # markdown default 4000 bytes
+
+        # Check byte length, chunk if too long
         content_bytes = len(content.encode('utf-8'))
         if content_bytes > max_bytes:
-            logger.info(f"消息内容超长({content_bytes}字节/{len(content)}字符)，将分批发送")
+            logger.info(f"Message content too long ({content_bytes} bytes/{len(content)} chars), sending in chunks")
             return self._send_wechat_chunked(content, max_bytes)
-        
+
         try:
             return self._send_wechat_message(content)
         except Exception as e:
-            logger.error(f"发送企业微信消息失败: {e}")
+            logger.error(f"Failed to send WeChat Work message: {e}")
             return False
 
     def _send_wechat_image(self, image_bytes: bytes) -> bool:
@@ -1365,7 +1362,7 @@ class NotificationService:
             return False
         if len(image_bytes) > WECHAT_IMAGE_MAX_BYTES:
             logger.warning(
-                "企业微信图片超限 (%d > %d bytes)，拒绝发送，调用方应 fallback 为文本",
+                "WeChat Work image exceeds limit (%d > %d bytes), rejecting send, caller should fallback to text",
                 len(image_bytes), WECHAT_IMAGE_MAX_BYTES,
             )
             return False
@@ -1382,85 +1379,85 @@ class NotificationService:
             if response.status_code == 200:
                 result = response.json()
                 if result.get("errcode") == 0:
-                    logger.info("企业微信图片发送成功")
+                    logger.info("WeChat Work image sent successfully")
                     return True
-                logger.error("企业微信图片发送失败: %s", result.get("errmsg", ""))
+                logger.error("WeChat Work image send failed: %s", result.get("errmsg", ""))
             else:
-                logger.error("企业微信请求失败: HTTP %s", response.status_code)
+                logger.error("WeChat Work request failed: HTTP %s", response.status_code)
             return False
         except Exception as e:
-            logger.error("企业微信图片发送异常: %s", e)
+            logger.error("WeChat Work image send error: %s", e)
             return False
 
     def _send_wechat_chunked(self, content: str, max_bytes: int) -> bool:
         """
-        分批发送长消息到企业微信
-        
-        按股票分析块（以 --- 或 ### 分隔）智能分割，确保每批不超过限制
-        
+        Send long messages to WeChat Work in chunks.
+
+        Splits by stock analysis blocks (separated by --- or ###), ensuring each chunk stays within limits.
+
         Args:
-            content: 完整消息内容
-            max_bytes: 单条消息最大字节数
-            
+            content: Complete message content
+            max_bytes: Maximum bytes per message
+
         Returns:
-            是否全部发送成功
+            Whether all chunks were sent successfully
         """
         import time
-        
+
         def get_bytes(s: str) -> int:
-            """获取字符串的 UTF-8 字节数"""
+            """Get UTF-8 byte count of a string"""
             return len(s.encode('utf-8'))
-        
-        # 智能分割：优先按 "---" 分隔（股票之间的分隔线）
-        # 其次尝试各级标题分割
+
+        # Smart splitting: prefer "---" separators (between stocks)
+        # Then try heading-level splitting
         if "\n---\n" in content:
             sections = content.split("\n---\n")
             separator = "\n---\n"
         elif "\n### " in content:
-            # 按 ### 分割
+            # Split by ###
             parts = content.split("\n### ")
             sections = [parts[0]] + [f"### {p}" for p in parts[1:]]
             separator = "\n"
         elif "\n## " in content:
-            # 按 ## 分割 (兼容二级标题)
+            # Split by ## (compatible with h2 headings)
             parts = content.split("\n## ")
             sections = [parts[0]] + [f"## {p}" for p in parts[1:]]
             separator = "\n"
         elif "\n**" in content:
-            # 按 ** 加粗标题分割 (兼容 AI 未输出标准 Markdown 标题的情况)
+            # Split by ** bold headings (compatible with AI not outputting standard Markdown headings)
             parts = content.split("\n**")
             sections = [parts[0]] + [f"**{p}" for p in parts[1:]]
             separator = "\n"
         else:
-            # 无法智能分割，按字符强制分割
+            # Cannot split smartly, force split by characters
             return self._send_wechat_force_chunked(content, max_bytes)
-        
+
         chunks = []
         current_chunk = []
         current_bytes = 0
         separator_bytes = get_bytes(separator)
-        effective_max_bytes = max_bytes - 50  # 预留分页标记空间，避免边界超限
-        
+        effective_max_bytes = max_bytes - 50  # Reserve space for pagination markers
+
         for section in sections:
             section_bytes = get_bytes(section) + separator_bytes
-            
-            # 如果单个 section 就超长，需要强制截断
+
+            # If single section exceeds limit, force truncate
             if section_bytes > effective_max_bytes:
-                # 先发送当前积累的内容
+                # Send accumulated content first
                 if current_chunk:
                     chunks.append(separator.join(current_chunk))
                     current_chunk = []
                     current_bytes = 0
-                
-                # 强制截断这个超长 section（按字节截断）
+
+                # Force truncate this oversized section (by bytes)
                 truncated = self._truncate_to_bytes(section, effective_max_bytes - 200)
-                truncated += "\n\n...(本段内容过长已截断)"
+                truncated += "\n\n...(content truncated due to length)"
                 chunks.append(truncated)
                 continue
-            
-            # 检查加入后是否超长
+
+            # Check if adding would exceed limit
             if current_bytes + section_bytes > effective_max_bytes:
-                # 保存当前块，开始新块
+                # Save current chunk, start new one
                 if current_chunk:
                     chunks.append(separator.join(current_chunk))
                 current_chunk = [section]
@@ -1468,105 +1465,105 @@ class NotificationService:
             else:
                 current_chunk.append(section)
                 current_bytes += section_bytes
-        
-        # 添加最后一块
+
+        # Add last chunk
         if current_chunk:
             chunks.append(separator.join(current_chunk))
-        
-        # 分批发送
+
+        # Send in batches
         total_chunks = len(chunks)
         success_count = 0
-        
-        logger.info(f"企业微信分批发送：共 {total_chunks} 批")
-        
+
+        logger.info(f"WeChat Work chunked send: {total_chunks} chunk(s)")
+
         for i, chunk in enumerate(chunks):
-            # 添加分页标记
+            # Add pagination marker
             if total_chunks > 1:
-                page_marker = f"\n\n📄 *({i+1}/{total_chunks})*"
+                page_marker = f"\n\n*({i+1}/{total_chunks})*"
                 chunk_with_marker = chunk + page_marker
             else:
                 chunk_with_marker = chunk
-            
+
             try:
                 if self._send_wechat_message(chunk_with_marker):
                     success_count += 1
-                    logger.info(f"企业微信第 {i+1}/{total_chunks} 批发送成功")
+                    logger.info(f"WeChat Work chunk {i+1}/{total_chunks} sent successfully")
                 else:
-                    logger.error(f"企业微信第 {i+1}/{total_chunks} 批发送失败")
+                    logger.error(f"WeChat Work chunk {i+1}/{total_chunks} send failed")
             except Exception as e:
-                logger.error(f"企业微信第 {i+1}/{total_chunks} 批发送异常: {e}")
+                logger.error(f"WeChat Work chunk {i+1}/{total_chunks} send error: {e}")
 
-            # 批次间隔，避免触发频率限制
+            # Delay between chunks to avoid rate limiting
             if i < total_chunks - 1:
-                time.sleep(2.5)  # 增加到 2.5s，避免企业微信限流
+                time.sleep(2.5)
 
         return success_count == total_chunks
     
     def _send_wechat_force_chunked(self, content: str, max_bytes: int) -> bool:
         """
-        强制按字节分割发送（无法智能分割时的 fallback）
-        
+        Force split by bytes and send (fallback when smart splitting fails).
+
         Args:
-            content: 完整消息内容
-            max_bytes: 单条消息最大字节数
+            content: Complete message content
+            max_bytes: Maximum bytes per message
         """
         import time
-        
+
         chunks = []
         current_chunk = ""
-        
-        # 按行分割，确保不会在多字节字符中间截断
+
+        # Split by lines to avoid truncating multi-byte characters
         lines = content.split('\n')
-        
+
         for line in lines:
             test_chunk = current_chunk + ('\n' if current_chunk else '') + line
-            if len(test_chunk.encode('utf-8')) > max_bytes - 100:  # 预留空间给分页标记
+            if len(test_chunk.encode('utf-8')) > max_bytes - 100:  # Reserve space for pagination markers
                 if current_chunk:
                     chunks.append(current_chunk)
                 current_chunk = line
             else:
                 current_chunk = test_chunk
-        
+
         if current_chunk:
             chunks.append(current_chunk)
-        
+
         total_chunks = len(chunks)
         success_count = 0
-        
-        logger.info(f"企业微信强制分批发送：共 {total_chunks} 批")
-        
+
+        logger.info(f"WeChat Work force-chunked send: {total_chunks} chunk(s)")
+
         for i, chunk in enumerate(chunks):
-            page_marker = f"\n\n📄 *({i+1}/{total_chunks})*" if total_chunks > 1 else ""
-            
+            page_marker = f"\n\n*({i+1}/{total_chunks})*" if total_chunks > 1 else ""
+
             try:
                 if self._send_wechat_message(chunk + page_marker):
                     success_count += 1
             except Exception as e:
-                logger.error(f"企业微信第 {i+1}/{total_chunks} 批发送异常: {e}")
-            
+                logger.error(f"WeChat Work chunk {i+1}/{total_chunks} send error: {e}")
+
             if i < total_chunks - 1:
                 time.sleep(1)
-        
+
         return success_count == total_chunks
     
     def _truncate_to_bytes(self, text: str, max_bytes: int) -> str:
         """
-        按字节数截断字符串，确保不会在多字节字符中间截断
-        
+        Truncate string by byte count, ensuring multi-byte characters are not split.
+
         Args:
-            text: 要截断的字符串
-            max_bytes: 最大字节数
-            
+            text: String to truncate
+            max_bytes: Maximum byte count
+
         Returns:
-            截断后的字符串
+            Truncated string
         """
         encoded = text.encode('utf-8')
         if len(encoded) <= max_bytes:
             return text
-        
-        # 从 max_bytes 位置往前找，确保不截断多字节字符
+
+        # Search backward from max_bytes position to avoid splitting multi-byte chars
         truncated = encoded[:max_bytes]
-        # 尝试解码，如果失败则继续往前
+        # Try to decode, continue backward if decode fails
         while truncated:
             try:
                 return truncated.decode('utf-8')
@@ -1575,7 +1572,7 @@ class NotificationService:
         return ""
     
     def _gen_wechat_payload(self, content: str) -> dict:
-        """生成企业微信消息 payload"""
+        """Generate WeChat Work message payload"""
         if self._wechat_msg_type == 'text':
             return {
                 "msgtype": "text",
@@ -1592,7 +1589,7 @@ class NotificationService:
             }
 
     def _send_wechat_message(self, content: str) -> bool:
-        """发送企业微信消息"""
+        """Send WeChat Work message"""
         payload = self._gen_wechat_payload(content)
         
         response = requests.post(
@@ -1605,117 +1602,116 @@ class NotificationService:
         if response.status_code == 200:
             result = response.json()
             if result.get('errcode') == 0:
-                logger.info("企业微信消息发送成功")
+                logger.info("WeChat Work message sent successfully")
                 return True
             else:
-                logger.error(f"企业微信返回错误: {result}")
+                logger.error(f"WeChat Work returned error: {result}")
                 return False
         else:
-            logger.error(f"企业微信请求失败: {response.status_code}")
+            logger.error(f"WeChat Work request failed: {response.status_code}")
             return False
     
     def send_to_feishu(self, content: str) -> bool:
         """
-        推送消息到飞书机器人
-        
-        飞书自定义机器人 Webhook 消息格式：
+        Push message to Feishu bot.
+
+        Feishu custom bot Webhook message format:
         {
             "msg_type": "text",
             "content": {
-                "text": "文本内容"
+                "text": "text content"
             }
         }
-        
-        说明：飞书文本消息不会渲染 Markdown，需使用交互卡片（lark_md）格式
-        
-        注意：飞书文本消息限制约 20KB，超长内容会自动分批发送
-        可通过环境变量 FEISHU_MAX_BYTES 调整限制值
-        
+
+        Note: Feishu text messages do not render Markdown, use interactive card (lark_md) format instead.
+        Feishu text message limit is ~20KB, long content will be auto-chunked.
+        Adjustable via FEISHU_MAX_BYTES env variable.
+
         Args:
-            content: 消息内容（Markdown 会转为纯文本）
-            
+            content: Message content (Markdown will be converted to plain text)
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if not self._feishu_url:
-            logger.warning("飞书 Webhook 未配置，跳过推送")
+            logger.warning("Feishu Webhook not configured, skipping push")
             return False
-        
-        # 飞书 lark_md 支持有限，先做格式转换
+
+        # Feishu lark_md has limited support, do format conversion first
         formatted_content = format_feishu_markdown(content)
 
-        max_bytes = self._feishu_max_bytes  # 从配置读取，默认 20000 字节
-        
-        # 检查字节长度，超长则分批发送
+        max_bytes = self._feishu_max_bytes  # Read from config, default 20000 bytes
+
+        # Check byte length, chunk if too long
         content_bytes = len(formatted_content.encode('utf-8'))
         if content_bytes > max_bytes:
-            logger.info(f"飞书消息内容超长({content_bytes}字节/{len(content)}字符)，将分批发送")
+            logger.info(f"Feishu message too long ({content_bytes} bytes/{len(content)} chars), sending in chunks")
             return self._send_feishu_chunked(formatted_content, max_bytes)
-        
+
         try:
             return self._send_feishu_message(formatted_content)
         except Exception as e:
-            logger.error(f"发送飞书消息失败: {e}")
+            logger.error(f"Failed to send Feishu message: {e}")
             return False
     
     def _send_feishu_chunked(self, content: str, max_bytes: int) -> bool:
         """
-        分批发送长消息到飞书
-        
-        按股票分析块（以 --- 或 ### 分隔）智能分割，确保每批不超过限制
-        
+        Send long messages to Feishu in chunks.
+
+        Splits by stock analysis blocks (separated by --- or ###), ensuring each chunk stays within limits.
+
         Args:
-            content: 完整消息内容
-            max_bytes: 单条消息最大字节数
-            
+            content: Complete message content
+            max_bytes: Maximum bytes per message
+
         Returns:
-            是否全部发送成功
+            Whether all chunks were sent successfully
         """
         import time
-        
+
         def get_bytes(s: str) -> int:
-            """获取字符串的 UTF-8 字节数"""
+            """Get UTF-8 byte count of a string"""
             return len(s.encode('utf-8'))
-        
-        # 智能分割：优先按 "---" 分隔（股票之间的分隔线）
-        # 如果没有分隔线，按 "### " 标题分割（每只股票的标题）
+
+        # Smart splitting: prefer "---" separators (between stocks)
+        # If no separators, split by "### " headings (each stock's title)
         if "\n---\n" in content:
             sections = content.split("\n---\n")
             separator = "\n---\n"
         elif "\n### " in content:
-            # 按 ### 分割，但保留 ### 前缀
+            # Split by ###, but preserve ### prefix
             parts = content.split("\n### ")
             sections = [parts[0]] + [f"### {p}" for p in parts[1:]]
             separator = "\n"
         else:
-            # 无法智能分割，按行强制分割
+            # Cannot split smartly, force split by lines
             return self._send_feishu_force_chunked(content, max_bytes)
-        
+
         chunks = []
         current_chunk = []
         current_bytes = 0
         separator_bytes = get_bytes(separator)
-        
+
         for section in sections:
             section_bytes = get_bytes(section) + separator_bytes
-            
-            # 如果单个 section 就超长，需要强制截断
+
+            # If single section exceeds limit, force truncate
             if section_bytes > max_bytes:
-                # 先发送当前积累的内容
+                # Send accumulated content first
                 if current_chunk:
                     chunks.append(separator.join(current_chunk))
                     current_chunk = []
                     current_bytes = 0
-                
-                # 强制截断这个超长 section（按字节截断）
+
+                # Force truncate this oversized section (by bytes)
                 truncated = self._truncate_to_bytes(section, max_bytes - 200)
-                truncated += "\n\n...(本段内容过长已截断)"
+                truncated += "\n\n...(content truncated due to length)"
                 chunks.append(truncated)
                 continue
-            
-            # 检查加入后是否超长
+
+            # Check if adding would exceed limit
             if current_bytes + section_bytes > max_bytes:
-                # 保存当前块，开始新块
+                # Save current chunk, start new one
                 if current_chunk:
                     chunks.append(separator.join(current_chunk))
                 current_chunk = [section]
@@ -1723,59 +1719,59 @@ class NotificationService:
             else:
                 current_chunk.append(section)
                 current_bytes += section_bytes
-        
-        # 添加最后一块
+
+        # Add last chunk
         if current_chunk:
             chunks.append(separator.join(current_chunk))
-        
-        # 分批发送
+
+        # Send in batches
         total_chunks = len(chunks)
         success_count = 0
-        
-        logger.info(f"飞书分批发送：共 {total_chunks} 批")
-        
+
+        logger.info(f"Feishu chunked send: {total_chunks} chunk(s)")
+
         for i, chunk in enumerate(chunks):
-            # 添加分页标记
+            # Add pagination marker
             if total_chunks > 1:
-                page_marker = f"\n\n📄 ({i+1}/{total_chunks})"
+                page_marker = f"\n\n({i+1}/{total_chunks})"
                 chunk_with_marker = chunk + page_marker
             else:
                 chunk_with_marker = chunk
-            
+
             try:
                 if self._send_feishu_message(chunk_with_marker):
                     success_count += 1
-                    logger.info(f"飞书第 {i+1}/{total_chunks} 批发送成功")
+                    logger.info(f"Feishu chunk {i+1}/{total_chunks} sent successfully")
                 else:
-                    logger.error(f"飞书第 {i+1}/{total_chunks} 批发送失败")
+                    logger.error(f"Feishu chunk {i+1}/{total_chunks} send failed")
             except Exception as e:
-                logger.error(f"飞书第 {i+1}/{total_chunks} 批发送异常: {e}")
-            
-            # 批次间隔，避免触发频率限制
+                logger.error(f"Feishu chunk {i+1}/{total_chunks} send error: {e}")
+
+            # Delay between chunks to avoid rate limiting
             if i < total_chunks - 1:
                 time.sleep(1)
-        
+
         return success_count == total_chunks
     
     def _send_feishu_force_chunked(self, content: str, max_bytes: int) -> bool:
         """
-        强制按字节分割发送（无法智能分割时的 fallback）
-        
+        Force split and send by bytes (fallback when smart splitting fails)
+
         Args:
-            content: 完整消息内容
-            max_bytes: 单条消息最大字节数
+            content: Full message content
+            max_bytes: Max bytes per message
         """
         import time
-        
+
         chunks = []
         current_chunk = ""
-        
-        # 按行分割，确保不会在多字节字符中间截断
+
+        # Split by lines to avoid truncating in the middle of multi-byte characters
         lines = content.split('\n')
-        
+
         for line in lines:
             test_chunk = current_chunk + ('\n' if current_chunk else '') + line
-            if len(test_chunk.encode('utf-8')) > max_bytes - 100:  # 预留空间给分页标记
+            if len(test_chunk.encode('utf-8')) > max_bytes - 100:  # Reserve space for page marker
                 if current_chunk:
                     chunks.append(current_chunk)
                 current_chunk = line
@@ -1788,7 +1784,7 @@ class NotificationService:
         total_chunks = len(chunks)
         success_count = 0
         
-        logger.info(f"飞书强制分批发送：共 {total_chunks} 批")
+        logger.info(f"Feishu force chunked send: {total_chunks} chunks total")
         
         for i, chunk in enumerate(chunks):
             page_marker = f"\n\n📄 ({i+1}/{total_chunks})" if total_chunks > 1 else ""
@@ -1797,7 +1793,7 @@ class NotificationService:
                 if self._send_feishu_message(chunk + page_marker):
                     success_count += 1
             except Exception as e:
-                logger.error(f"飞书第 {i+1}/{total_chunks} 批发送异常: {e}")
+                logger.error(f"Feishu chunk {i+1}/{total_chunks} send error: {e}")
             
             if i < total_chunks - 1:
                 time.sleep(1)
@@ -1805,10 +1801,10 @@ class NotificationService:
         return success_count == total_chunks
     
     def _send_feishu_message(self, content: str) -> bool:
-        """发送单条飞书消息（优先使用 Markdown 卡片）"""
+        """Send a single Feishu message (preferring Markdown card)"""
         def _post_payload(payload: Dict[str, Any]) -> bool:
-            logger.debug(f"飞书请求 URL: {self._feishu_url}")
-            logger.debug(f"飞书请求 payload 长度: {len(content)} 字符")
+            logger.debug(f"Feishu request URL: {self._feishu_url}")
+            logger.debug(f"Feishu request payload length: {len(content)} chars")
 
             response = requests.post(
                 self._feishu_url,
@@ -1817,27 +1813,27 @@ class NotificationService:
                 verify=self._webhook_verify_ssl
             )
 
-            logger.debug(f"飞书响应状态码: {response.status_code}")
-            logger.debug(f"飞书响应内容: {response.text}")
+            logger.debug(f"Feishu response status code: {response.status_code}")
+            logger.debug(f"Feishu response content: {response.text}")
 
             if response.status_code == 200:
                 result = response.json()
                 code = result.get('code') if 'code' in result else result.get('StatusCode')
                 if code == 0:
-                    logger.info("飞书消息发送成功")
+                    logger.info("Feishu message sent successfully")
                     return True
                 else:
-                    error_msg = result.get('msg') or result.get('StatusMessage', '未知错误')
+                    error_msg = result.get('msg') or result.get('StatusMessage', 'Unknown error')
                     error_code = result.get('code') or result.get('StatusCode', 'N/A')
-                    logger.error(f"飞书返回错误 [code={error_code}]: {error_msg}")
-                    logger.error(f"完整响应: {result}")
+                    logger.error(f"Feishu returned error [code={error_code}]: {error_msg}")
+                    logger.error(f"Full response: {result}")
                     return False
             else:
-                logger.error(f"飞书请求失败: HTTP {response.status_code}")
-                logger.error(f"响应内容: {response.text}")
+                logger.error(f"Feishu request failed: HTTP {response.status_code}")
+                logger.error(f"Response content: {response.text}")
                 return False
 
-        # 1) 优先使用交互卡片（支持 Markdown 渲染）
+        # 1) Prefer interactive card (supports Markdown rendering)
         card_payload = {
             "msg_type": "interactive",
             "card": {
@@ -1845,7 +1841,7 @@ class NotificationService:
                 "header": {
                     "title": {
                         "tag": "plain_text",
-                        "content": "A股智能分析报告"
+                        "content": "A-Share Smart Analysis Report"
                     }
                 },
                 "elements": [
@@ -1863,7 +1859,7 @@ class NotificationService:
         if _post_payload(card_payload):
             return True
 
-        # 2) 回退为普通文本消息
+        # 2) Fall back to plain text message
         text_payload = {
             "msg_type": "text",
             "content": {
@@ -1877,18 +1873,18 @@ class NotificationService:
         self, content: str, subject: Optional[str] = None, receivers: Optional[List[str]] = None
     ) -> bool:
         """
-        通过 SMTP 发送邮件（自动识别 SMTP 服务器）
-        
+        Send email via SMTP (auto-detect SMTP server)
+
         Args:
-            content: 邮件内容（支持 Markdown，会转换为 HTML）
-            subject: 邮件主题（可选，默认自动生成）
-            receivers: 收件人列表（可选，默认使用配置的 receivers）
-            
+            content: Email content (supports Markdown, will be converted to HTML)
+            subject: Email subject (optional, auto-generated by default)
+            receivers: Recipient list (optional, uses configured receivers by default)
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if not self._is_email_configured():
-            logger.warning("邮件配置不完整，跳过推送")
+            logger.warning("Email configuration incomplete, skipping push")
             return False
         
         sender = self._email_config['sender']
@@ -1896,48 +1892,48 @@ class NotificationService:
         receivers = receivers or self._email_config['receivers']
         
         try:
-            # 生成主题
+            # Generate subject
             if subject is None:
                 date_str = datetime.now().strftime('%Y-%m-%d')
-                subject = f"📈 股票智能分析报告 - {date_str}"
-            
-            # 将 Markdown 转换为简单 HTML
+                subject = f"Stock Smart Analysis Report - {date_str}"
+
+            # Convert Markdown to simple HTML
             html_content = self._markdown_to_html(content)
-            
-            # 构建邮件
+
+            # Build email
             msg = MIMEMultipart('alternative')
             msg['Subject'] = Header(subject, 'utf-8')
-            msg['From'] = formataddr((self._email_config.get('sender_name', '股票分析助手'), sender))
+            msg['From'] = formataddr((self._email_config.get('sender_name', 'Stock Analysis Assistant'), sender))
             msg['To'] = ', '.join(receivers)
-            
-            # 添加纯文本和 HTML 两个版本
+
+            # Add both plain text and HTML versions
             text_part = MIMEText(content, 'plain', 'utf-8')
             html_part = MIMEText(html_content, 'html', 'utf-8')
             msg.attach(text_part)
             msg.attach(html_part)
-            
-            # 自动识别 SMTP 配置
+
+            # Auto-detect SMTP config
             domain = sender.split('@')[-1].lower()
             smtp_config = SMTP_CONFIGS.get(domain)
-            
+
             if smtp_config:
                 smtp_server = smtp_config['server']
                 smtp_port = smtp_config['port']
                 use_ssl = smtp_config['ssl']
-                logger.info(f"自动识别邮箱类型: {domain} -> {smtp_server}:{smtp_port}")
+                logger.info(f"Auto-detected email type: {domain} -> {smtp_server}:{smtp_port}")
             else:
-                # 未知邮箱，尝试通用配置
+                # Unknown email provider, try generic config
                 smtp_server = f"smtp.{domain}"
                 smtp_port = 465
                 use_ssl = True
-                logger.warning(f"未知邮箱类型 {domain}，尝试通用配置: {smtp_server}:{smtp_port}")
-            
-            # 根据配置选择连接方式
+                logger.warning(f"Unknown email type {domain}, trying generic config: {smtp_server}:{smtp_port}")
+
+            # Choose connection method based on config
             if use_ssl:
-                # SSL 连接（端口 465）
+                # SSL connection (port 465)
                 server = smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=30)
             else:
-                # TLS 连接（端口 587）
+                # TLS connection (port 587)
                 server = smtplib.SMTP(smtp_server, smtp_port, timeout=30)
                 server.starttls()
             
@@ -1945,17 +1941,17 @@ class NotificationService:
             server.send_message(msg)
             server.quit()
             
-            logger.info(f"邮件发送成功，收件人: {receivers}")
+            logger.info(f"Email sent successfully, recipients: {receivers}")
             return True
-            
+
         except smtplib.SMTPAuthenticationError:
-            logger.error("邮件发送失败：认证错误，请检查邮箱和授权码是否正确")
+            logger.error("Email send failed: authentication error, check email address and authorization code")
             return False
         except smtplib.SMTPConnectError as e:
-            logger.error(f"邮件发送失败：无法连接 SMTP 服务器 - {e}")
+            logger.error(f"Email send failed: cannot connect to SMTP server - {e}")
             return False
         except Exception as e:
-            logger.error(f"发送邮件失败: {e}")
+            logger.error(f"Failed to send email: {e}")
             return False
 
     def _send_email_with_inline_image(
@@ -1969,19 +1965,19 @@ class NotificationService:
         receivers = receivers or self._email_config['receivers']
         try:
             date_str = datetime.now().strftime('%Y-%m-%d')
-            subject = f"📈 股票智能分析报告 - {date_str}"
+            subject = f"Stock Smart Analysis Report - {date_str}"
             msg = MIMEMultipart('related')
             msg['Subject'] = Header(subject, 'utf-8')
             msg['From'] = formataddr(
-                (self._email_config.get('sender_name', '股票分析助手'), sender)
+                (self._email_config.get('sender_name', 'Stock Analysis Assistant'), sender)
             )
             msg['To'] = ', '.join(receivers)
 
             alt = MIMEMultipart('alternative')
-            alt.attach(MIMEText('报告已生成，详见下方图片。', 'plain', 'utf-8'))
+            alt.attach(MIMEText('Report generated, see image below.', 'plain', 'utf-8'))
             html_body = (
-                '<p>报告已生成，详见下方图片（点击可查看大图）：</p>'
-                '<p><img src="cid:report-image" alt="股票分析报告" style="max-width:100%%;" /></p>'
+                '<p>Report generated, see image below (click to enlarge):</p>'
+                '<p><img src="cid:report-image" alt="Stock Analysis Report" style="max-width:100%%;" /></p>'
             )
             alt.attach(MIMEText(html_body, 'html', 'utf-8'))
             msg.attach(alt)
@@ -2008,10 +2004,10 @@ class NotificationService:
             server.login(sender, password)
             server.send_message(msg)
             server.quit()
-            logger.info("邮件（内联图片）发送成功，收件人: %s", receivers)
+            logger.info("Email (inline image) sent successfully, recipients: %s", receivers)
             return True
         except Exception as e:
-            logger.error("邮件（内联图片）发送失败: %s", e)
+            logger.error("Email (inline image) send failed: %s", e)
             return False
 
     def _markdown_to_html(self, markdown_text: str) -> str:
@@ -2024,24 +2020,19 @@ class NotificationService:
     
     def send_to_telegram(self, content: str) -> bool:
         """
-        推送消息到 Telegram 机器人
-        
-        Telegram Bot API 格式：
+        Push message to Telegram bot.
+
+        Telegram Bot API format:
         POST https://api.telegram.org/bot<token>/sendMessage
-        {
-            "chat_id": "xxx",
-            "text": "消息内容",
-            "parse_mode": "Markdown"
-        }
-        
+
         Args:
-            content: 消息内容（Markdown 格式）
-            
+            content: Message content (Markdown format)
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if not self._is_telegram_configured():
-            logger.warning("Telegram 配置不完整，跳过推送")
+            logger.warning("Telegram configuration incomplete, skipping push")
             return False
         
         bot_token = self._telegram_config['bot_token']
@@ -2049,21 +2040,21 @@ class NotificationService:
         message_thread_id = self._telegram_config.get('message_thread_id')
         
         try:
-            # Telegram API 端点
+            # Telegram API endpoint
             api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
             
-            # Telegram 消息最大长度 4096 字符
+            # Telegram message max length 4096 chars
             max_length = 4096
-            
+
             if len(content) <= max_length:
-                # 单条消息发送
+                # Single message send
                 return self._send_telegram_message(api_url, chat_id, content, message_thread_id)
             else:
-                # 分段发送长消息
+                # Chunked send for long messages
                 return self._send_telegram_chunked(api_url, chat_id, content, max_length, message_thread_id)
-                
+
         except Exception as e:
-            logger.error(f"发送 Telegram 消息失败: {e}")
+            logger.error(f"Failed to send Telegram message: {e}")
             import traceback
             logger.debug(traceback.format_exc())
             return False
@@ -2101,15 +2092,15 @@ class NotificationService:
             if response.status_code == 200:
                 result = response.json()
                 if result.get('ok'):
-                    logger.info("Telegram 消息发送成功")
+                    logger.info("Telegram message sent successfully")
                     return True
                 else:
-                    error_desc = result.get('description', '未知错误')
-                    logger.error(f"Telegram 返回错误: {error_desc}")
+                    error_desc = result.get('description', 'Unknown error')
+                    logger.error(f"Telegram returned error: {error_desc}")
                     
                     # If Markdown parsing failed, fall back to plain text
                     if 'parse' in error_desc.lower() or 'markdown' in error_desc.lower():
-                        logger.info("尝试使用纯文本格式重新发送...")
+                        logger.info("Retrying with plain text format...")
                         plain_payload = dict(payload)
                         plain_payload.pop('parse_mode', None)
                         plain_payload['text'] = text  # Use original text
@@ -2117,7 +2108,7 @@ class NotificationService:
                         try:
                             response = requests.post(api_url, json=plain_payload, timeout=10)
                             if response.status_code == 200 and response.json().get('ok'):
-                                logger.info("Telegram 消息发送成功（纯文本）")
+                                logger.info("Telegram message sent successfully (plain text)")
                                 return True
                         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
                             logger.error(f"Telegram plain-text fallback failed: {e}")
@@ -2141,15 +2132,15 @@ class NotificationService:
                                    f"(attempt {attempt}/{max_retries}), retrying in {delay}s...")
                     time.sleep(delay)
                     continue
-                logger.error(f"Telegram 请求失败: HTTP {response.status_code}")
-                logger.error(f"响应内容: {response.text}")
+                logger.error(f"Telegram request failed: HTTP {response.status_code}")
+                logger.error(f"Response content: {response.text}")
                 return False
 
         return False
     
     def _send_telegram_chunked(self, api_url: str, chat_id: str, content: str, max_length: int, message_thread_id: Optional[str] = None) -> bool:
-        """分段发送长 Telegram 消息"""
-        # 按段落分割
+        """Send long Telegram messages in chunks"""
+        # Split by paragraphs
         sections = content.split("\n---\n")
         
         current_chunk = []
@@ -2161,25 +2152,25 @@ class NotificationService:
             section_length = len(section) + 5  # +5 for "\n---\n"
             
             if current_length + section_length > max_length:
-                # 发送当前块
+                # Send current chunk
                 if current_chunk:
                     chunk_content = "\n---\n".join(current_chunk)
-                    logger.info(f"发送 Telegram 消息块 {chunk_index}...")
+                    logger.info(f"Sending Telegram message chunk {chunk_index}...")
                     if not self._send_telegram_message(api_url, chat_id, chunk_content, message_thread_id):
                         all_success = False
                     chunk_index += 1
                 
-                # 重置
+                # Reset
                 current_chunk = [section]
                 current_length = section_length
             else:
                 current_chunk.append(section)
                 current_length += section_length
         
-        # 发送最后一块
+        # Send last chunk
         if current_chunk:
             chunk_content = "\n---\n".join(current_chunk)
-            logger.info(f"发送 Telegram 消息块 {chunk_index}...")
+            logger.info(f"Sending Telegram message chunk {chunk_index}...")
             if not self._send_telegram_message(api_url, chat_id, chunk_content, message_thread_id):
                 all_success = False
                 
@@ -2200,33 +2191,33 @@ class NotificationService:
             files = {"photo": ("report.png", image_bytes, "image/png")}
             response = requests.post(api_url, data=data, files=files, timeout=30)
             if response.status_code == 200 and response.json().get('ok'):
-                logger.info("Telegram 图片发送成功")
+                logger.info("Telegram photo sent successfully")
                 return True
-            logger.error("Telegram 图片发送失败: %s", response.text[:200])
+            logger.error("Telegram photo send failed: %s", response.text[:200])
             return False
         except Exception as e:
-            logger.error("Telegram 图片发送异常: %s", e)
+            logger.error("Telegram photo send error: %s", e)
             return False
 
     def _convert_to_telegram_markdown(self, text: str) -> str:
         """
-        将标准 Markdown 转换为 Telegram 支持的格式
-        
-        Telegram Markdown 限制：
-        - 不支持 # 标题
-        - 使用 *bold* 而非 **bold**
-        - 使用 _italic_ 
+        Convert standard Markdown to Telegram-compatible format.
+
+        Telegram Markdown limitations:
+        - Does not support # headings
+        - Uses *bold* instead of **bold**
+        - Uses _italic_
         """
         result = text
-        
-        # 移除 # 标题标记（Telegram 不支持）
+
+        # Remove # heading markers (Telegram doesn't support them)
         result = re.sub(r'^#{1,6}\s+', '', result, flags=re.MULTILINE)
-        
-        # 转换 **bold** 为 *bold*
+
+        # Convert **bold** to *bold*
         result = re.sub(r'\*\*(.+?)\*\*', r'*\1*', result)
-        
-        # 转义特殊字符（Telegram Markdown 需要）
-        # 注意：不转义已经用于格式的 * _ `
+
+        # Escape special characters (required for Telegram Markdown)
+        # Note: do not escape * _ ` which are used for formatting
         for char in ['[', ']', '(', ')']:
             result = result.replace(char, f'\\{char}')
         
@@ -2234,89 +2225,89 @@ class NotificationService:
     
     def send_to_pushover(self, content: str, title: Optional[str] = None) -> bool:
         """
-        推送消息到 Pushover
-        
-        Pushover API 格式：
+        Push message to Pushover
+
+        Pushover API format:
         POST https://api.pushover.net/1/messages.json
         {
-            "token": "应用 API Token",
-            "user": "用户 Key",
-            "message": "消息内容",
-            "title": "标题（可选）"
+            "token": "App API Token",
+            "user": "User Key",
+            "message": "Message content",
+            "title": "Title (optional)"
         }
-        
-        Pushover 特点：
-        - 支持 iOS/Android/桌面多平台推送
-        - 消息限制 1024 字符
-        - 支持优先级设置
-        - 支持 HTML 格式
-        
+
+        Pushover features:
+        - Supports iOS/Android/Desktop multi-platform push
+        - Message limit 1024 characters
+        - Supports priority settings
+        - Supports HTML format
+
         Args:
-            content: 消息内容（Markdown 格式，会转为纯文本）
-            title: 消息标题（可选，默认为"股票分析报告"）
-            
+            content: Message content (Markdown format, will be converted to plain text)
+            title: Message title (optional, defaults to "Stock Analysis Report")
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if not self._is_pushover_configured():
-            logger.warning("Pushover 配置不完整，跳过推送")
+            logger.warning("Pushover configuration incomplete, skipping push")
             return False
         
         user_key = self._pushover_config['user_key']
         api_token = self._pushover_config['api_token']
         
-        # Pushover API 端点
+        # Pushover API endpoint
         api_url = "https://api.pushover.net/1/messages.json"
-        
-        # 处理消息标题
+
+        # Handle message title
         if title is None:
             date_str = datetime.now().strftime('%Y-%m-%d')
-            title = f"📈 股票分析报告 - {date_str}"
-        
-        # Pushover 消息限制 1024 字符
+            title = f"Stock Analysis Report - {date_str}"
+
+        # Pushover message limit 1024 characters
         max_length = 1024
-        
-        # 转换 Markdown 为纯文本（Pushover 支持 HTML，但纯文本更通用）
+
+        # Convert Markdown to plain text (Pushover supports HTML, but plain text is more universal)
         plain_content = self._markdown_to_plain_text(content)
-        
+
         if len(plain_content) <= max_length:
-            # 单条消息发送
+            # Single message send
             return self._send_pushover_message(api_url, user_key, api_token, plain_content, title)
         else:
-            # 分段发送长消息
+            # Chunked send for long messages
             return self._send_pushover_chunked(api_url, user_key, api_token, plain_content, title, max_length)
     
     def _markdown_to_plain_text(self, markdown_text: str) -> str:
         """
-        将 Markdown 转换为纯文本
-        
-        移除 Markdown 格式标记，保留可读性
+        Convert Markdown to plain text
+
+        Removes Markdown formatting markers while preserving readability
         """
         text = markdown_text
-        
-        # 移除标题标记 # ## ###
+
+        # Remove heading markers # ## ###
         text = re.sub(r'^#{1,6}\s+', '', text, flags=re.MULTILINE)
-        
-        # 移除加粗 **text** -> text
+
+        # Remove bold **text** -> text
         text = re.sub(r'\*\*(.+?)\*\*', r'\1', text)
-        
-        # 移除斜体 *text* -> text
+
+        # Remove italic *text* -> text
         text = re.sub(r'\*(.+?)\*', r'\1', text)
-        
-        # 移除引用 > text -> text
+
+        # Remove blockquote > text -> text
         text = re.sub(r'^>\s+', '', text, flags=re.MULTILINE)
-        
-        # 移除列表标记 - item -> item
-        text = re.sub(r'^[-*]\s+', '• ', text, flags=re.MULTILINE)
-        
-        # 移除分隔线 ---
-        text = re.sub(r'^---+$', '────────', text, flags=re.MULTILINE)
-        
-        # 移除表格语法 |---|---|
+
+        # Remove list markers - item -> item
+        text = re.sub(r'^[-*]\s+', '', text, flags=re.MULTILINE)
+
+        # Remove horizontal rules ---
+        text = re.sub(r'^---+$', '', text, flags=re.MULTILINE)
+
+        # Remove table syntax |---|---|
         text = re.sub(r'\|[-:]+\|[-:|\s]+\|', '', text)
         text = re.sub(r'^\|(.+)\|$', r'\1', text, flags=re.MULTILINE)
-        
-        # 清理多余空行
+
+        # Clean up excessive blank lines
         text = re.sub(r'\n{3,}', '\n\n', text)
         
         return text.strip()
@@ -2331,15 +2322,15 @@ class NotificationService:
         priority: int = 0
     ) -> bool:
         """
-        发送单条 Pushover 消息
-        
+        Send a single Pushover message
+
         Args:
-            api_url: Pushover API 端点
-            user_key: 用户 Key
-            api_token: 应用 API Token
-            message: 消息内容
-            title: 消息标题
-            priority: 优先级 (-2 ~ 2，默认 0)
+            api_url: Pushover API endpoint
+            user_key: User Key
+            api_token: App API Token
+            message: Message content
+            title: Message title
+            priority: Priority (-2 ~ 2, default 0)
         """
         try:
             payload = {
@@ -2355,19 +2346,19 @@ class NotificationService:
             if response.status_code == 200:
                 result = response.json()
                 if result.get('status') == 1:
-                    logger.info("Pushover 消息发送成功")
+                    logger.info("Pushover message sent successfully")
                     return True
                 else:
-                    errors = result.get('errors', ['未知错误'])
-                    logger.error(f"Pushover 返回错误: {errors}")
+                    errors = result.get('errors', ['Unknown error'])
+                    logger.error(f"Pushover returned error: {errors}")
                     return False
             else:
-                logger.error(f"Pushover 请求失败: HTTP {response.status_code}")
-                logger.debug(f"响应内容: {response.text}")
+                logger.error(f"Pushover request failed: HTTP {response.status_code}")
+                logger.debug(f"Response content: {response.text}")
                 return False
-                
+
         except Exception as e:
-            logger.error(f"发送 Pushover 消息失败: {e}")
+            logger.error(f"Failed to send Pushover message: {e}")
             return False
     
     def _send_pushover_chunked(
@@ -2380,13 +2371,13 @@ class NotificationService:
         max_length: int
     ) -> bool:
         """
-        分段发送长 Pushover 消息
-        
-        按段落分割，确保每段不超过最大长度
+        Send long Pushover messages in chunks
+
+        Split by paragraphs, ensuring each chunk does not exceed max length
         """
         import time
-        
-        # 按段落（分隔线或双换行）分割
+
+        # Split by paragraphs (separator line or double newline)
         if "────────" in content:
             sections = content.split("────────")
             separator = "────────"
@@ -2399,14 +2390,14 @@ class NotificationService:
         current_length = 0
         
         for section in sections:
-            # 计算添加这个 section 后的实际长度
-            # join() 只在元素之间放置分隔符，不是每个元素后面
-            # 所以：第一个元素不需要分隔符，后续元素需要一个分隔符连接
+            # Calculate actual length after adding this section
+            # join() only places separator between elements, not after each one
+            # So: first element doesn't need separator, subsequent elements need one separator to join
             if current_chunk:
-                # 已有元素，添加新元素需要：当前长度 + 分隔符 + 新 section
+                # Already has elements, adding new element needs: current length + separator + new section
                 new_length = current_length + len(separator) + len(section)
             else:
-                # 第一个元素，不需要分隔符
+                # First element, no separator needed
                 new_length = len(section)
             
             if new_length > max_length:
@@ -2424,19 +2415,19 @@ class NotificationService:
         total_chunks = len(chunks)
         success_count = 0
         
-        logger.info(f"Pushover 分批发送：共 {total_chunks} 批")
-        
+        logger.info(f"Pushover chunked send: {total_chunks} chunks total")
+
         for i, chunk in enumerate(chunks):
-            # 添加分页标记到标题
+            # Add page marker to title
             chunk_title = f"{title} ({i+1}/{total_chunks})" if total_chunks > 1 else title
-            
+
             if self._send_pushover_message(api_url, user_key, api_token, chunk, chunk_title):
                 success_count += 1
-                logger.info(f"Pushover 第 {i+1}/{total_chunks} 批发送成功")
+                logger.info(f"Pushover chunk {i+1}/{total_chunks} sent successfully")
             else:
-                logger.error(f"Pushover 第 {i+1}/{total_chunks} 批发送失败")
-            
-            # 批次间隔，避免触发频率限制
+                logger.error(f"Pushover chunk {i+1}/{total_chunks} send failed")
+
+            # Interval between chunks to avoid rate limiting
             if i < total_chunks - 1:
                 time.sleep(1)
         
@@ -2444,58 +2435,58 @@ class NotificationService:
     
     def send_to_custom(self, content: str) -> bool:
         """
-        推送消息到自定义 Webhook
-        
-        支持任意接受 POST JSON 的 Webhook 端点
-        默认发送格式：{"text": "消息内容", "content": "消息内容"}
-        
-        适用于：
-        - 钉钉机器人
+        Push message to custom Webhook
+
+        Supports any Webhook endpoint accepting POST JSON
+        Default format: {"text": "message content", "content": "message content"}
+
+        Applicable to:
+        - DingTalk bot
         - Discord Webhook
         - Slack Incoming Webhook
-        - 自建通知服务
-        - 其他支持 POST JSON 的服务
-        
+        - Self-hosted notification service
+        - Other services supporting POST JSON
+
         Args:
-            content: 消息内容（Markdown 格式）
-            
+            content: Message content (Markdown format)
+
         Returns:
-            是否至少有一个 Webhook 发送成功
+            Whether at least one Webhook sent successfully
         """
         if not self._custom_webhook_urls:
-            logger.warning("未配置自定义 Webhook，跳过推送")
+            logger.warning("Custom Webhook not configured, skipping push")
             return False
         
         success_count = 0
         
         for i, url in enumerate(self._custom_webhook_urls):
             try:
-                # 通用 JSON 格式，兼容大多数 Webhook
-                # 钉钉格式: {"msgtype": "text", "text": {"content": "xxx"}}
-                # Slack 格式: {"text": "xxx"}
-                # Discord 格式: {"content": "xxx"}
-                
-                # 钉钉机器人对 body 有字节上限（约 20000 bytes），超长需要分批发送
+                # Generic JSON format, compatible with most Webhooks
+                # DingTalk format: {"msgtype": "text", "text": {"content": "xxx"}}
+                # Slack format: {"text": "xxx"}
+                # Discord format: {"content": "xxx"}
+
+                # DingTalk bot has body byte limit (~20000 bytes), long messages need chunked send
                 if self._is_dingtalk_webhook(url):
                     if self._send_dingtalk_chunked(url, content, max_bytes=20000):
-                        logger.info(f"自定义 Webhook {i+1}（钉钉）推送成功")
+                        logger.info(f"Custom Webhook {i+1} (DingTalk) push successful")
                         success_count += 1
                     else:
-                        logger.error(f"自定义 Webhook {i+1}（钉钉）推送失败")
+                        logger.error(f"Custom Webhook {i+1} (DingTalk) push failed")
                     continue
 
-                # 其他 Webhook：单次发送
+                # Other Webhooks: single send
                 payload = self._build_custom_webhook_payload(url, content)
                 if self._post_custom_webhook(url, payload, timeout=30):
-                    logger.info(f"自定义 Webhook {i+1} 推送成功")
+                    logger.info(f"Custom Webhook {i+1} push successful")
                     success_count += 1
                 else:
-                    logger.error(f"自定义 Webhook {i+1} 推送失败")
-                    
+                    logger.error(f"Custom Webhook {i+1} push failed")
+
             except Exception as e:
-                logger.error(f"自定义 Webhook {i+1} 推送异常: {e}")
-        
-        logger.info(f"自定义 Webhook 推送完成：成功 {success_count}/{len(self._custom_webhook_urls)}")
+                logger.error(f"Custom Webhook {i+1} push error: {e}")
+
+        logger.info(f"Custom Webhook push complete: succeeded {success_count}/{len(self._custom_webhook_urls)}")
         return success_count > 0
 
     @staticmethod
@@ -2522,7 +2513,7 @@ class NotificationService:
             try:
                 if self._is_discord_webhook(url):
                     files = {"file": ("report.png", image_bytes, "image/png")}
-                    data = {"content": "📈 股票智能分析报告"}
+                    data = {"content": "Stock Smart Analysis Report"}
                     headers = {"User-Agent": "StockAnalysis/1.0"}
                     if self._custom_webhook_bearer_token:
                         headers["Authorization"] = (
@@ -2533,11 +2524,11 @@ class NotificationService:
                         verify=self._webhook_verify_ssl
                     )
                     if response.status_code in (200, 204):
-                        logger.info("自定义 Webhook %d（Discord 图片）推送成功", i + 1)
+                        logger.info("Custom Webhook %d (Discord image) push successful", i + 1)
                         success_count += 1
                     else:
                         logger.error(
-                            "自定义 Webhook %d（Discord 图片）推送失败: HTTP %s",
+                            "Custom Webhook %d (Discord image) push failed: HTTP %s",
                             i + 1, response.status_code,
                         )
                 else:
@@ -2545,15 +2536,15 @@ class NotificationService:
                         payload = self._build_custom_webhook_payload(url, fallback_content)
                         if self._post_custom_webhook(url, payload, timeout=30):
                             logger.info(
-                                "自定义 Webhook %d（图片不支持，回退文本）推送成功", i + 1
+                                "Custom Webhook %d (image not supported, fallback to text) push successful", i + 1
                             )
                             success_count += 1
                     else:
                         logger.warning(
-                            "自定义 Webhook %d 不支持图片，且无回退内容，跳过", i + 1
+                            "Custom Webhook %d does not support images and no fallback content, skipping", i + 1
                         )
             except Exception as e:
-                logger.error("自定义 Webhook %d 图片推送异常: %s", i + 1, e)
+                logger.error("Custom Webhook %d image push error: %s", i + 1, e)
         return success_count > 0
 
     def _post_custom_webhook(self, url: str, payload: dict, timeout: int = 30) -> bool:
@@ -2561,15 +2552,15 @@ class NotificationService:
             'Content-Type': 'application/json; charset=utf-8',
             'User-Agent': 'StockAnalysis/1.0',
         }
-        # 支持 Bearer Token 认证（#51）
+        # Support Bearer Token authentication (#51)
         if self._custom_webhook_bearer_token:
             headers['Authorization'] = f'Bearer {self._custom_webhook_bearer_token}'
         body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
         response = requests.post(url, data=body, headers=headers, timeout=timeout, verify=self._webhook_verify_ssl)
         if response.status_code == 200:
             return True
-        logger.error(f"自定义 Webhook 推送失败: HTTP {response.status_code}")
-        logger.debug(f"响应内容: {response.text[:200]}")
+        logger.error(f"Custom Webhook push failed: HTTP {response.status_code}")
+        logger.debug(f"Response content: {response.text[:200]}")
         return False
 
     def _chunk_markdown_by_bytes(self, content: str, max_bytes: int) -> List[str]:
@@ -2587,7 +2578,7 @@ class NotificationService:
                 remaining = remaining[len(part):]
             return parts
 
-        # 优先按分隔线/标题分割，保证分页自然
+        # Prefer splitting by separator lines/headings for natural pagination
         if "\n---\n" in content:
             sections = content.split("\n---\n")
             separator = "\n---\n"
@@ -2596,7 +2587,7 @@ class NotificationService:
             sections = [parts[0]] + [f"### {p}" for p in parts[1:]]
             separator = "\n"
         else:
-            # fallback：按行拼接
+            # fallback: join by lines
             sections = content.split("\n")
             separator = "\n"
 
@@ -2609,14 +2600,14 @@ class NotificationService:
             section_bytes = get_bytes(section)
             extra = sep_bytes if current_chunk else 0
 
-            # 单段超长：截断
+            # Single section too long: truncate
             if section_bytes + extra > max_bytes:
                 if current_chunk:
                     chunks.append(separator.join(current_chunk))
                     current_chunk = []
                     current_bytes = 0
 
-                # 无法按结构拆分时，按字节强制拆分，避免整段被截断丢失
+                # Cannot split structurally, force split by bytes to avoid losing entire section
                 for part in split_by_bytes(section, max(200, max_bytes - 200)):
                     chunks.append(part)
                 continue
@@ -2634,13 +2625,13 @@ class NotificationService:
         if current_chunk:
             chunks.append(separator.join(current_chunk))
 
-        # 移除空块
+        # Remove empty chunks
         return [c for c in (c.strip() for c in chunks) if c]
 
     def _send_dingtalk_chunked(self, url: str, content: str, max_bytes: int = 20000) -> bool:
         import time as _time
 
-        # 为 payload 开销预留空间，避免 body 超限
+        # Reserve space for payload overhead to avoid body exceeding limit
         budget = max(1000, max_bytes - 1500)
         chunks = self._chunk_markdown_by_bytes(content, budget)
         if not chunks:
@@ -2654,12 +2645,12 @@ class NotificationService:
             payload = {
                 "msgtype": "markdown",
                 "markdown": {
-                    "title": "股票分析报告",
+                    "title": "Stock Analysis Report",
                     "text": chunk + marker,
                 },
             }
 
-            # 如果仍超限（极端情况下），再按字节硬截断一次
+            # If still over limit (extreme case), hard truncate by bytes again
             body_bytes = len(json.dumps(payload, ensure_ascii=False).encode('utf-8'))
             if body_bytes > max_bytes:
                 hard_budget = max(200, budget - (body_bytes - max_bytes) - 200)
@@ -2668,7 +2659,7 @@ class NotificationService:
             if self._post_custom_webhook(url, payload, timeout=30):
                 ok += 1
             else:
-                logger.error(f"钉钉分批发送失败: 第 {idx+1}/{total} 批")
+                logger.error(f"DingTalk chunked send failed: chunk {idx+1}/{total}")
 
             if idx < total - 1:
                 _time.sleep(1)
@@ -2677,25 +2668,25 @@ class NotificationService:
     
     def _build_custom_webhook_payload(self, url: str, content: str) -> dict:
         """
-        根据 URL 构建对应的 Webhook payload
-        
-        自动识别常见服务并使用对应格式
+        Build webhook payload based on URL
+
+        Auto-detect common services and use corresponding format
         """
         url_lower = url.lower()
-        
-        # 钉钉机器人
+
+        # DingTalk bot
         if 'dingtalk' in url_lower or 'oapi.dingtalk.com' in url_lower:
             return {
                 "msgtype": "markdown",
                 "markdown": {
-                    "title": "股票分析报告",
+                    "title": "Stock Analysis Report",
                     "text": content
                 }
             }
         
         # Discord Webhook
         if 'discord.com/api/webhooks' in url_lower or 'discordapp.com/api/webhooks' in url_lower:
-            # Discord 限制 2000 字符
+            # Discord limits 2000 characters
             truncated = content[:1900] + "..." if len(content) > 1900 else content
             return {
                 "content": truncated
@@ -2708,15 +2699,15 @@ class NotificationService:
                 "mrkdwn": True
             }
         
-        # Bark (iOS 推送)
+        # Bark (iOS push)
         if 'api.day.app' in url_lower:
             return {
-                "title": "股票分析报告",
-                "body": content[:4000],  # Bark 限制
+                "title": "Stock Analysis Report",
+                "body": content[:4000],  # Bark limit
                 "group": "stock"
             }
         
-        # 通用格式（兼容大多数服务）
+        # Generic format (compatible with most services)
         return {
             "text": content,
             "content": content,
@@ -2726,53 +2717,54 @@ class NotificationService:
 
     def _send_via_source_context(self, content: str) -> bool:
         """
-        使用消息上下文（如钉钉/飞书会话）发送一份报告
-        
-        主要用于从机器人 Stream 模式触发的任务，确保结果能回到触发的会话。
+        Send a report using message context (e.g. DingTalk/Feishu conversation)
+
+        Primarily used for tasks triggered from bot Stream mode, ensuring results
+        return to the triggering conversation.
         """
         success = False
-        
-        # 尝试钉钉会话
+
+        # Try DingTalk conversation
         session_webhook = self._extract_dingtalk_session_webhook()
         if session_webhook:
             try:
                 if self._send_dingtalk_chunked(session_webhook, content, max_bytes=20000):
-                    logger.info("已通过钉钉会话（Stream）推送报告")
+                    logger.info("Report pushed via DingTalk conversation (Stream)")
                     success = True
                 else:
-                    logger.error("钉钉会话（Stream）推送失败")
+                    logger.error("DingTalk conversation (Stream) push failed")
             except Exception as e:
-                logger.error(f"钉钉会话（Stream）推送异常: {e}")
+                logger.error(f"DingTalk conversation (Stream) push error: {e}")
 
-        # 尝试飞书会话
+        # Try Feishu conversation
         feishu_info = self._extract_feishu_reply_info()
         if feishu_info:
             try:
                 if self._send_feishu_stream_reply(feishu_info["chat_id"], content):
-                    logger.info("已通过飞书会话（Stream）推送报告")
+                    logger.info("Report pushed via Feishu conversation (Stream)")
                     success = True
                 else:
-                    logger.error("飞书会话（Stream）推送失败")
+                    logger.error("Feishu conversation (Stream) push failed")
             except Exception as e:
-                logger.error(f"飞书会话（Stream）推送异常: {e}")
+                logger.error(f"Feishu conversation (Stream) push error: {e}")
 
         return success
 
     def _send_feishu_stream_reply(self, chat_id: str, content: str) -> bool:
         """
-        通过飞书 Stream 模式发送消息到指定会话
-        
+        Send message to specified conversation via Feishu Stream mode
+
         Args:
-            chat_id: 飞书会话 ID
-            content: 消息内容
-            
+            chat_id: Feishu conversation ID
+            content: Message content
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         try:
             from bot.platforms.feishu_stream import FeishuReplyClient, FEISHU_SDK_AVAILABLE
             if not FEISHU_SDK_AVAILABLE:
-                logger.warning("飞书 SDK 不可用，无法发送 Stream 回复")
+                logger.warning("Feishu SDK not available, cannot send Stream reply")
                 return False
             
             from src.config import get_config
@@ -2782,13 +2774,13 @@ class NotificationService:
             app_secret = getattr(config, 'feishu_app_secret', None)
             
             if not app_id or not app_secret:
-                logger.warning("飞书 APP_ID 或 APP_SECRET 未配置")
+                logger.warning("Feishu APP_ID or APP_SECRET not configured")
                 return False
-            
-            # 创建回复客户端
+
+            # Create reply client
             reply_client = FeishuReplyClient(app_id, app_secret)
             
-            # 飞书文本消息有长度限制，需要分批发送
+            # Feishu text messages have length limits, need chunked send
             max_bytes = getattr(config, 'feishu_max_bytes', 20000)
             content_bytes = len(content.encode('utf-8'))
             
@@ -2798,10 +2790,10 @@ class NotificationService:
             return reply_client.send_to_chat(chat_id, content)
             
         except ImportError as e:
-            logger.error(f"导入飞书 Stream 模块失败: {e}")
+            logger.error(f"Failed to import Feishu Stream module: {e}")
             return False
         except Exception as e:
-            logger.error(f"飞书 Stream 回复异常: {e}")
+            logger.error(f"Feishu Stream reply error: {e}")
             return False
 
     def _send_feishu_stream_chunked(
@@ -2812,23 +2804,23 @@ class NotificationService:
         max_bytes: int
     ) -> bool:
         """
-        分批发送长消息到飞书（Stream 模式）
-        
+        Send long messages to Feishu in chunks (Stream mode)
+
         Args:
-            reply_client: FeishuReplyClient 实例
-            chat_id: 飞书会话 ID
-            content: 完整消息内容
-            max_bytes: 单条消息最大字节数
-            
+            reply_client: FeishuReplyClient instance
+            chat_id: Feishu conversation ID
+            content: Full message content
+            max_bytes: Max bytes per message
+
         Returns:
-            是否全部发送成功
+            Whether all chunks sent successfully
         """
         import time
         
         def get_bytes(s: str) -> int:
             return len(s.encode('utf-8'))
         
-        # 按段落或分隔线分割
+        # Split by paragraphs or separator lines
         if "\n---\n" in content:
             sections = content.split("\n---\n")
             separator = "\n---\n"
@@ -2837,7 +2829,7 @@ class NotificationService:
             sections = [parts[0]] + [f"### {p}" for p in parts[1:]]
             separator = "\n"
         else:
-            # 按行分割
+            # Split by lines
             sections = content.split("\n")
             separator = "\n"
         
@@ -2861,64 +2853,64 @@ class NotificationService:
         if current_chunk:
             chunks.append(separator.join(current_chunk))
         
-        # 发送每个分块
+        # Send each chunk
         success = True
         for i, chunk in enumerate(chunks):
             if i > 0:
-                time.sleep(0.5)  # 避免请求过快
+                time.sleep(0.5)  # Avoid requests too fast
             
             if not reply_client.send_to_chat(chat_id, chunk):
                 success = False
-                logger.error(f"飞书 Stream 分块 {i+1}/{len(chunks)} 发送失败")
+                logger.error(f"Feishu Stream chunk {i+1}/{len(chunks)} send failed")
         
         return success
     
     def send_to_pushplus(self, content: str, title: Optional[str] = None) -> bool:
         """
-        推送消息到 PushPlus
+        Push message to PushPlus
 
-        PushPlus API 格式：
+        PushPlus API format:
         POST http://www.pushplus.plus/send
         {
-            "token": "用户令牌",
-            "title": "消息标题",
-            "content": "消息内容",
+            "token": "User token",
+            "title": "Message title",
+            "content": "Message content",
             "template": "html/txt/json/markdown"
         }
 
-        PushPlus 特点：
-        - 国内推送服务，免费额度充足
-        - 支持微信公众号推送
-        - 支持多种消息格式
+        PushPlus features:
+        - Domestic push service with generous free quota
+        - Supports WeChat Official Account push
+        - Supports multiple message formats
 
         Args:
-            content: 消息内容（Markdown 格式）
-            title: 消息标题（可选）
+            content: Message content (Markdown format)
+            title: Message title (optional)
 
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if not self._pushplus_token:
-            logger.warning("PushPlus Token 未配置，跳过推送")
+            logger.warning("PushPlus Token not configured, skipping push")
             return False
 
-        # PushPlus API 端点
+        # PushPlus API endpoint
         api_url = "http://www.pushplus.plus/send"
 
-        # 处理消息标题
+        # Handle message title
         if title is None:
             date_str = datetime.now().strftime('%Y-%m-%d')
-            title = f"📈 股票分析报告 - {date_str}"
+            title = f"Stock Analysis Report - {date_str}"
 
         try:
             payload = {
                 "token": self._pushplus_token,
                 "title": title,
                 "content": content,
-                "template": "markdown"  # 使用 Markdown 格式
+                "template": "markdown"  # Use Markdown format
             }
 
-            # 群组推送（配置了 PUSHPLUS_TOPIC 时推给群组所有人）
+            # Group push (push to all group members when PUSHPLUS_TOPIC is configured)
             if self._pushplus_topic:
                 payload["topic"] = self._pushplus_topic
 
@@ -2927,56 +2919,56 @@ class NotificationService:
             if response.status_code == 200:
                 result = response.json()
                 if result.get('code') == 200:
-                    logger.info("PushPlus 消息发送成功")
+                    logger.info("PushPlus message sent successfully")
                     return True
                 else:
-                    error_msg = result.get('msg', '未知错误')
-                    logger.error(f"PushPlus 返回错误: {error_msg}")
+                    error_msg = result.get('msg', 'Unknown error')
+                    logger.error(f"PushPlus returned error: {error_msg}")
                     return False
             else:
-                logger.error(f"PushPlus 请求失败: HTTP {response.status_code}")
+                logger.error(f"PushPlus request failed: HTTP {response.status_code}")
                 return False
 
         except Exception as e:
-            logger.error(f"发送 PushPlus 消息失败: {e}")
+            logger.error(f"Failed to send PushPlus message: {e}")
             return False
 
     def send_to_serverchan3(self, content: str, title: Optional[str] = None) -> bool:
         """
-        推送消息到 Server酱3
+        Push message to ServerChan3
 
-        Server酱3 API 格式：
+        ServerChan3 API format:
         POST https://sctapi.ftqq.com/{sendkey}.send
-        或
+        or
         POST https://{num}.push.ft07.com/send/{sendkey}.send
         {
-            "title": "消息标题",
-            "desp": "消息内容",
+            "title": "Message title",
+            "desp": "Message content",
             "options": {}
         }
 
-        Server酱3 特点：
-        - 国内推送服务，支持多家国产系统推送通道，可无后台推送
-        - 简单易用的 API 接口
+        ServerChan3 features:
+        - Domestic push service, supports multiple native push channels with no background required
+        - Simple and easy-to-use API interface
 
         Args:
-            content: 消息内容（Markdown 格式）
-            title: 消息标题（可选）
+            content: Message content (Markdown format)
+            title: Message title (optional)
 
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if not self._serverchan3_sendkey:
-            logger.warning("Server酱3 SendKey 未配置，跳过推送")
+            logger.warning("ServerChan3 SendKey not configured, skipping push")
             return False
 
-        # 处理消息标题
+        # Handle message title
         if title is None:
             date_str = datetime.now().strftime('%Y-%m-%d')
-            title = f"📈 股票分析报告 - {date_str}"
+            title = f"Stock Analysis Report - {date_str}"
 
         try:
-            # 根据 sendkey 格式构造 URL
+            # Build URL based on sendkey format
             sendkey = self._serverchan3_sendkey
             if sendkey.startswith('sctp'):
                 match = re.match(r'sctp(\d+)t', sendkey)
@@ -2989,14 +2981,14 @@ class NotificationService:
             else:
                 url = f"https://sctapi.ftqq.com/{sendkey}.send"
 
-            # 构建请求参数
+            # Build request parameters
             params = {
                 'title': title,
                 'desp': content,
                 'options': {}
             }
 
-            # 发送请求
+            # Send request
             headers = {
                 'Content-Type': 'application/json;charset=utf-8'
             }
@@ -3004,15 +2996,15 @@ class NotificationService:
 
             if response.status_code == 200:
                 result = response.json()
-                logger.info(f"Server酱3 消息发送成功: {result}")
+                logger.info(f"ServerChan3 message sent successfully: {result}")
                 return True
             else:
-                logger.error(f"Server酱3 请求失败: HTTP {response.status_code}")
-                logger.error(f"响应内容: {response.text}")
+                logger.error(f"ServerChan3 request failed: HTTP {response.status_code}")
+                logger.error(f"Response content: {response.text}")
                 return False
 
         except Exception as e:
-            logger.error(f"发送 Server酱3 消息失败: {e}")
+            logger.error(f"Failed to send ServerChan3 message: {e}")
             import traceback
             logger.debug(traceback.format_exc())
             return False
@@ -3021,65 +3013,65 @@ class NotificationService:
    
     def send_to_discord(self, content: str) -> bool:
         """
-        推送消息到 Discord（支持 Webhook 和 Bot API）
-        
+        Push message to Discord (supports Webhook and Bot API)
+
         Args:
-            content: Markdown 格式的消息内容
-            
+            content: Markdown format message content
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
-        # 分割内容，避免单条消息超过 Discord 限制
+        # Split content to avoid exceeding Discord's single message limit
         try:
             chunks = chunk_content_by_max_words(content, self._discord_max_words)
         except ValueError as e:
-            logger.error(f"分割 Discord 消息失败: {e}, 尝试整段发送。")
+            logger.error(f"Failed to split Discord message: {e}, trying to send as single message.")
             chunks = [content]
 
-        # 优先使用 Webhook（配置简单，权限低）
+        # Prefer Webhook (simpler config, lower permissions)
         if self._discord_config['webhook_url']:
             return all(self._send_discord_webhook(chunk) for chunk in chunks)
 
-        # 其次使用 Bot API（权限高，需要 channel_id）
+        # Otherwise use Bot API (higher permissions, requires channel_id)
         if self._discord_config['bot_token'] and self._discord_config['channel_id']:
             return all(self._send_discord_bot(chunk) for chunk in chunks)
 
-        logger.warning("Discord 配置不完整，跳过推送")
+        logger.warning("Discord configuration incomplete, skipping push")
         return False
 
 
     def send_to_astrbot(self, content: str) -> bool:
         """
-        推送消息到 AstrBot（通过适配器支持）
+        Push message to AstrBot (via adapter support)
 
         Args:
-            content: Markdown 格式的消息内容
+            content: Markdown format message content
 
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         if self._astrbot_config['astrbot_url']:
             return self._send_astrbot(content)
 
-        logger.warning("AstrBot 配置不完整，跳过推送")
+        logger.warning("AstrBot configuration incomplete, skipping push")
         return False
     
     def _send_discord_webhook(self, content: str) -> bool:
         """
-        使用 Webhook 发送消息到 Discord
-        
-        Discord Webhook 支持 Markdown 格式
-        
+        Send message to Discord using Webhook
+
+        Discord Webhook supports Markdown format
+
         Args:
-            content: Markdown 格式的消息内容
-            
+            content: Markdown format message content
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         try:
             payload = {
                 'content': content,
-                'username': 'A股分析机器人',
+                'username': 'A-Share Analysis Bot',
                 'avatar_url': 'https://picsum.photos/200'
             }
             
@@ -3091,24 +3083,24 @@ class NotificationService:
             )
             
             if response.status_code in [200, 204]:
-                logger.info("Discord Webhook 消息发送成功")
+                logger.info("Discord Webhook message sent successfully")
                 return True
             else:
-                logger.error(f"Discord Webhook 发送失败: {response.status_code} {response.text}")
+                logger.error(f"Discord Webhook send failed: {response.status_code} {response.text}")
                 return False
         except Exception as e:
-            logger.error(f"Discord Webhook 发送异常: {e}")
+            logger.error(f"Discord Webhook send error: {e}")
             return False
     
     def _send_discord_bot(self, content: str) -> bool:
         """
-        使用 Bot API 发送消息到 Discord
-        
+        Send message to Discord using Bot API
+
         Args:
-            content: Markdown 格式的消息内容
-            
+            content: Markdown format message content
+
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
         try:
             headers = {
@@ -3124,25 +3116,25 @@ class NotificationService:
             response = requests.post(url, json=payload, headers=headers, timeout=10)
             
             if response.status_code == 200:
-                logger.info("Discord Bot 消息发送成功")
+                logger.info("Discord Bot message sent successfully")
                 return True
             else:
-                logger.error(f"Discord Bot 发送失败: {response.status_code} {response.text}")
+                logger.error(f"Discord Bot send failed: {response.status_code} {response.text}")
                 return False
         except Exception as e:
-            logger.error(f"Discord Bot 发送异常: {e}")
+            logger.error(f"Discord Bot send error: {e}")
             return False
 
     def _send_astrbot(self, content: str) -> bool:
         import time
         """
-        使用 Bot API 发送消息到 AstrBot
+        Send message to AstrBot using Bot API
 
         Args:
-            content: Markdown 格式的消息内容
+            content: Markdown format message content
 
         Returns:
-            是否发送成功
+            Whether sending was successful
         """
 
         html_content = self._markdown_to_html(content)
@@ -3154,7 +3146,7 @@ class NotificationService:
             signature =  ""
             timestamp = str(int(time.time()))
             if self._astrbot_config['astrbot_token']:
-                """计算请求签名"""
+                """Calculate request signature"""
                 payload_json = json.dumps(payload, sort_keys=True)
                 sign_data = f"{timestamp}.{payload_json}".encode('utf-8')
                 key = self._astrbot_config['astrbot_token']
@@ -3175,13 +3167,13 @@ class NotificationService:
             )
 
             if response.status_code == 200:
-                logger.info("AstrBot 消息发送成功")
+                logger.info("AstrBot message sent successfully")
                 return True
             else:
-                logger.error(f"AstrBot 发送失败: {response.status_code} {response.text}")
+                logger.error(f"AstrBot send failed: {response.status_code} {response.text}")
                 return False
         except Exception as e:
-            logger.error(f"AstrBot 发送异常: {e}")
+            logger.error(f"AstrBot send error: {e}")
             return False
 
     def _should_use_image_for_channel(
@@ -3198,7 +3190,7 @@ class NotificationService:
             return False
         if channel == NotificationChannel.WECHAT and len(image_bytes) > WECHAT_IMAGE_MAX_BYTES:
             logger.warning(
-                "企业微信图片超限 (%d bytes)，回退为 Markdown 文本发送",
+                "WeChat Work image exceeds limit (%d bytes), falling back to Markdown text send",
                 len(image_bytes),
             )
             return False
@@ -3211,9 +3203,9 @@ class NotificationService:
         email_send_to_all: bool = False
     ) -> bool:
         """
-        统一发送接口 - 向所有已配置的渠道发送
+        Unified send interface - send to all configured channels
 
-        遍历所有已配置的渠道，逐一发送消息
+        Iterates through all configured channels and sends messages one by one
 
         Fallback rules (Markdown-to-image, Issue #289):
         - When image_bytes is None (conversion failed / imgkit not installed /
@@ -3222,20 +3214,20 @@ class NotificationService:
         - When WeChat image exceeds ~2MB: that channel falls back to Markdown text.
 
         Args:
-            content: 消息内容（Markdown 格式）
-            email_stock_codes: 股票代码列表（可选，用于邮件渠道路由到对应分组邮箱，Issue #268）
-            email_send_to_all: 邮件是否发往所有配置邮箱（用于大盘复盘等无股票归属的内容）
+            content: Message content (Markdown format)
+            email_stock_codes: Stock code list (optional, for routing to corresponding group email, Issue #268)
+            email_send_to_all: Whether email goes to all configured addresses (for market review etc. with no stock ownership)
 
         Returns:
-            是否至少有一个渠道发送成功
+            Whether at least one channel sent successfully
         """
         context_success = self.send_to_context(content)
 
         if not self._available_channels:
             if context_success:
-                logger.info("已通过消息上下文渠道完成推送（无其他通知渠道）")
+                logger.info("Push completed via message context channel (no other notification channels)")
                 return True
-            logger.warning("通知服务不可用，跳过推送")
+            logger.warning("Notification service unavailable, skipping push")
             return False
 
         # Markdown to image (Issue #289): convert once if any channel needs it.
@@ -3251,13 +3243,13 @@ class NotificationService:
                 content, max_chars=self._markdown_to_image_max_chars
             )
             if image_bytes:
-                logger.info("Markdown 已转换为图片，将向 %s 发送图片",
+                logger.info("Markdown converted to image, will send image to %s",
                             [ch.value for ch in channels_needing_image])
             elif channels_needing_image:
-                logger.warning("Markdown 转图片失败，将回退为文本发送")
+                logger.warning("Markdown to image conversion failed, falling back to text send")
 
         channel_names = self.get_channel_names()
-        logger.info(f"正在向 {len(self._available_channels)} 个渠道发送通知：{channel_names}")
+        logger.info(f"Sending notifications to {len(self._available_channels)} channels: {channel_names}")
 
         success_count = 0
         fail_count = 0
@@ -3308,7 +3300,7 @@ class NotificationService:
                 elif channel == NotificationChannel.ASTRBOT:
                     result = self.send_to_astrbot(content)
                 else:
-                    logger.warning(f"不支持的通知渠道: {channel}")
+                    logger.warning(f"Unsupported notification channel: {channel}")
                     result = False
 
                 if result:
@@ -3317,19 +3309,19 @@ class NotificationService:
                     fail_count += 1
 
             except Exception as e:
-                logger.error(f"{channel_name} 发送失败: {e}")
+                logger.error(f"{channel_name} send failed: {e}")
                 fail_count += 1
 
-        logger.info(f"通知发送完成：成功 {success_count} 个，失败 {fail_count} 个")
+        logger.info(f"Notification send complete: {success_count} succeeded, {fail_count} failed")
         return success_count > 0 or context_success
     
     def _send_chunked_messages(self, content: str, max_length: int) -> bool:
         """
-        分段发送长消息
-        
-        按段落（---）分割，确保每段不超过最大长度
+        Send long messages in chunks
+
+        Split by paragraphs (---), ensuring each chunk does not exceed max length
         """
-        # 按分隔线分割
+        # Split by separator lines
         sections = content.split("\n---\n")
         
         current_chunk = []
@@ -3342,25 +3334,25 @@ class NotificationService:
             section_length = len(section_with_divider)
             
             if current_length + section_length > max_length:
-                # 发送当前块
+                # Send current chunk
                 if current_chunk:
                     chunk_content = "\n---\n".join(current_chunk)
-                    logger.info(f"发送消息块 {chunk_index}...")
+                    logger.info(f"Sending message chunk {chunk_index}...")
                     if not self.send(chunk_content):
                         all_success = False
                     chunk_index += 1
                 
-                # 重置
+                # Reset
                 current_chunk = [section]
                 current_length = section_length
             else:
                 current_chunk.append(section)
                 current_length += section_length
         
-        # 发送最后一块
+        # Send last chunk
         if current_chunk:
             chunk_content = "\n---\n".join(current_chunk)
-            logger.info(f"发送消息块 {chunk_index}（最后）...")
+            logger.info(f"Sending message chunk {chunk_index} (last)...")
             if not self.send(chunk_content):
                 all_success = False
         
@@ -3372,14 +3364,14 @@ class NotificationService:
         filename: Optional[str] = None
     ) -> str:
         """
-        保存日报到本地文件
-        
+        Save daily report to local file
+
         Args:
-            content: 日报内容
-            filename: 文件名（可选，默认按日期生成）
-            
+            content: Report content
+            filename: Filename (optional, auto-generated by date if not provided)
+
         Returns:
-            保存的文件路径
+            Saved file path
         """
         from pathlib import Path
         
@@ -3387,7 +3379,7 @@ class NotificationService:
             date_str = datetime.now().strftime('%Y%m%d')
             filename = f"report_{date_str}.md"
         
-        # 确保 reports 目录存在（使用项目根目录下的 reports）
+        # Ensure reports directory exists (under project root)
         reports_dir = Path(__file__).parent.parent / 'reports'
         reports_dir.mkdir(parents=True, exist_ok=True)
         
@@ -3396,15 +3388,15 @@ class NotificationService:
         with open(filepath, 'w', encoding='utf-8') as f:
             f.write(content)
         
-        logger.info(f"日报已保存到: {filepath}")
+        logger.info(f"Report saved to: {filepath}")
         return str(filepath)
 
 
 class NotificationBuilder:
     """
-    通知消息构建器
-    
-    提供便捷的消息构建方法
+    Notification message builder
+
+    Provides convenient message building methods
     """
     
     @staticmethod
@@ -3414,12 +3406,12 @@ class NotificationBuilder:
         alert_type: str = "info"
     ) -> str:
         """
-        构建简单的提醒消息
-        
+        Build a simple alert message
+
         Args:
-            title: 标题
-            content: 内容
-            alert_type: 类型（info, warning, error, success）
+            title: Title
+            content: Content
+            alert_type: Type (info, warning, error, success)
         """
         emoji_map = {
             "info": "ℹ️",
@@ -3434,103 +3426,103 @@ class NotificationBuilder:
     @staticmethod
     def build_stock_summary(results: List[AnalysisResult]) -> str:
         """
-        构建股票摘要（简短版）
-        
-        适用于快速通知
+        Build stock summary (short version)
+
+        Suitable for quick notifications
         """
-        lines = ["📊 **今日自选股摘要**", ""]
-        
+        lines = ["**Today's Watchlist Summary**", ""]
+
         for r in sorted(results, key=lambda x: x.sentiment_score, reverse=True):
             emoji = r.get_emoji()
-            lines.append(f"{emoji} {r.name}({r.code}): {r.operation_advice} | 评分 {r.sentiment_score}")
+            lines.append(f"{emoji} {r.name}({r.code}): {r.operation_advice} | Score {r.sentiment_score}")
         
         return "\n".join(lines)
 
 
-# 便捷函数
+# Convenience functions
 def get_notification_service() -> NotificationService:
-    """获取通知服务实例"""
+    """Get notification service instance"""
     return NotificationService()
 
 
 def send_daily_report(results: List[AnalysisResult]) -> bool:
     """
-    发送每日报告的快捷方式
-    
-    自动识别渠道并推送
+    Shortcut for sending daily report
+
+    Auto-detect channels and push
     """
     service = get_notification_service()
-    
-    # 生成报告
+
+    # Generate report
     report = service.generate_daily_report(results)
-    
-    # 保存到本地
+
+    # Save to local
     service.save_report_to_file(report)
-    
-    # 推送到配置的渠道（自动识别）
+
+    # Push to configured channels (auto-detect)
     return service.send(report)
 
 
 if __name__ == "__main__":
-    # 测试代码
+    # Test code
     logging.basicConfig(level=logging.DEBUG)
-    
-    # 模拟分析结果
+
+    # Mock analysis results
     test_results = [
         AnalysisResult(
             code='600519',
-            name='贵州茅台',
+            name='Kweichow Moutai',
             sentiment_score=75,
-            trend_prediction='看多',
-            analysis_summary='技术面强势，消息面利好',
-            operation_advice='买入',
-            technical_analysis='放量突破 MA20，MACD 金叉',
-            news_summary='公司发布分红公告，业绩超预期',
+            trend_prediction='Bullish',
+            analysis_summary='Technically strong, news positive',
+            operation_advice='Buy',
+            technical_analysis='Volume breakout above MA20, MACD golden cross',
+            news_summary='Company announced dividend, earnings beat expectations',
         ),
         AnalysisResult(
             code='000001',
-            name='平安银行',
+            name='Ping An Bank',
             sentiment_score=45,
-            trend_prediction='震荡',
-            analysis_summary='横盘整理，等待方向',
-            operation_advice='持有',
-            technical_analysis='均线粘合，成交量萎缩',
-            news_summary='近期无重大消息',
+            trend_prediction='Sideways',
+            analysis_summary='Consolidating, waiting for direction',
+            operation_advice='Hold',
+            technical_analysis='Moving averages converging, volume shrinking',
+            news_summary='No major news recently',
         ),
         AnalysisResult(
             code='300750',
-            name='宁德时代',
+            name='CATL',
             sentiment_score=35,
-            trend_prediction='看空',
-            analysis_summary='技术面走弱，注意风险',
-            operation_advice='卖出',
-            technical_analysis='跌破 MA10 支撑，量能不足',
-            news_summary='行业竞争加剧，毛利率承压',
+            trend_prediction='Bearish',
+            analysis_summary='Technically weakening, watch for risks',
+            operation_advice='Sell',
+            technical_analysis='Broke below MA10 support, insufficient volume',
+            news_summary='Industry competition intensifying, margin under pressure',
         ),
     ]
-    
+
     service = NotificationService()
-    
-    # 显示检测到的渠道
-    print("=== 通知渠道检测 ===")
-    print(f"当前渠道: {service.get_channel_names()}")
-    print(f"渠道列表: {service.get_available_channels()}")
-    print(f"服务可用: {service.is_available()}")
-    
-    # 生成日报
-    print("\n=== 生成日报测试 ===")
+
+    # Show detected channels
+    print("=== Notification Channel Detection ===")
+    print(f"Current channels: {service.get_channel_names()}")
+    print(f"Channel list: {service.get_available_channels()}")
+    print(f"Service available: {service.is_available()}")
+
+    # Generate daily report
+    print("\n=== Generate Report Test ===")
     report = service.generate_daily_report(test_results)
     print(report)
-    
-    # 保存到文件
-    print("\n=== 保存日报 ===")
+
+    # Save to file
+    print("\n=== Save Report ===")
     filepath = service.save_report_to_file(report)
-    print(f"保存成功: {filepath}")
-    
-    # 推送测试
+    print(f"Saved successfully: {filepath}")
+
+    # Push test
     if service.is_available():
-        print(f"\n=== 推送测试（{service.get_channel_names()}）===")
+        print(f"\n=== Push Test ({service.get_channel_names()}) ===")
         success = service.send(report)
-        print(f"推送结果: {'成功' if success else '失败'}")
+        print(f"Push result: {'Success' if success else 'Failed'}")
     else:
-        print("\n通知渠道未配置，跳过推送测试")
+        print("\nNotification channels not configured, skipping push test")

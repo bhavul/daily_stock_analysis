@@ -2,12 +2,12 @@ import { create } from 'zustand';
 import type { AnalysisResult, AnalysisReport } from '../types/analysis';
 
 interface AnalysisState {
-  // 分析状态
+  // Analysis state
   isLoading: boolean;
   result: AnalysisResult | null;
   error: string | null;
 
-  // 历史报告视图
+  // History report view
   isHistoryView: boolean;
   historyReport: AnalysisReport | null;
 
@@ -21,7 +21,7 @@ interface AnalysisState {
 }
 
 export const useAnalysisStore = create<AnalysisState>((set) => ({
-  // 初始状态
+  // Initial state
   isLoading: false,
   result: null,
   error: null,

@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-FastAPI 应用工厂模块
+FastAPI Application Factory Module
 ===================================
 
-职责：
-1. 创建和配置 FastAPI 应用实例
-2. 配置 CORS 中间件
-3. 注册路由和异常处理器
-4. 托管前端静态文件（生产模式）
+Responsibilities:
+1. Create and configure the FastAPI application instance
+2. Configure CORS middleware
+3. Register routes and exception handlers
+4. Serve frontend static files (production mode)
 
-使用方式：
+Usage:
     from api.app import create_app
     app = create_app()
 """
@@ -46,54 +46,54 @@ async def app_lifespan(app: FastAPI):
 
 def create_app(static_dir: Optional[Path] = None) -> FastAPI:
     """
-    创建并配置 FastAPI 应用实例
-    
+    Create and configure the FastAPI application instance
+
     Args:
-        static_dir: 静态文件目录路径（可选，默认为项目根目录下的 static）
-        
+        static_dir: Path to the static files directory (optional, defaults to 'static' under the project root)
+
     Returns:
-        配置完成的 FastAPI 应用实例
+        A fully configured FastAPI application instance
     """
-    # 默认静态文件目录
+    # Default static files directory
     if static_dir is None:
         static_dir = Path(__file__).parent.parent / "static"
-    
-    # 创建 FastAPI 实例
+
+    # Create FastAPI instance
     app = FastAPI(
         title="Daily Stock Analysis API",
         description=(
-            "A股/港股/美股自选股智能分析系统 API\n\n"
-            "## 功能模块\n"
-            "- 股票分析：触发 AI 智能分析\n"
-            "- 历史记录：查询历史分析报告\n"
-            "- 股票数据：获取行情数据\n\n"
-            "## 认证方式\n"
-            "当前版本暂无认证要求"
+            "A-share / HK / US watchlist intelligent analysis system API\n\n"
+            "## Feature Modules\n"
+            "- Stock Analysis: Trigger AI-powered analysis\n"
+            "- History: Query historical analysis reports\n"
+            "- Stock Data: Retrieve market data\n\n"
+            "## Authentication\n"
+            "No authentication required in the current version"
         ),
         version="1.0.0",
         lifespan=app_lifespan,
     )
-    
+
     # ============================================================
-    # CORS 配置
+    # CORS Configuration
     # ============================================================
-    
+
     allowed_origins = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
-    
-    # 从环境变量添加额外的允许来源
+
+    # Add extra allowed origins from environment variable
     extra_origins = os.environ.get("CORS_ORIGINS", "")
     if extra_origins:
         allowed_origins.extend([o.strip() for o in extra_origins.split(",") if o.strip()])
-    
-    # 允许所有来源（开发/演示用）
+
+    # Allow all origins (for development/demo)
     if os.environ.get("CORS_ALLOW_ALL", "").lower() == "true":
         allowed_origins = ["*"]
-    
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
@@ -103,79 +103,79 @@ def create_app(static_dir: Optional[Path] = None) -> FastAPI:
     )
 
     add_auth_middleware(app)
-    
+
     # ============================================================
-    # 注册路由
+    # Register Routes
     # ============================================================
-    
+
     app.include_router(api_v1_router)
     add_error_handlers(app)
-    
+
     # ============================================================
-    # 根路由和健康检查
+    # Root Route and Health Check
     # ============================================================
-    
+
     has_frontend = static_dir.exists() and (static_dir / "index.html").exists()
-    
+
     if has_frontend:
         @app.get("/", include_in_schema=False)
         async def root():
-            """根路由 - 返回前端页面"""
+            """Root route - return frontend page"""
             return FileResponse(static_dir / "index.html")
     else:
         @app.get(
             "/",
             response_model=RootResponse,
             tags=["Health"],
-            summary="API 根路由",
-            description="返回 API 运行状态信息"
+            summary="API Root Route",
+            description="Returns API runtime status information"
         )
         async def root() -> RootResponse:
-            """根路由 - API 状态信息"""
+            """Root route - API status information"""
             return RootResponse(
                 message="Daily Stock Analysis API is running",
                 version="1.0.0"
             )
-    
+
     @app.get(
         "/api/health",
         response_model=HealthResponse,
         tags=["Health"],
-        summary="健康检查",
-        description="用于负载均衡器或监控系统检查服务状态"
+        summary="Health Check",
+        description="Used by load balancers or monitoring systems to check service status"
     )
     async def health_check() -> HealthResponse:
-        """健康检查接口"""
+        """Health check endpoint"""
         return HealthResponse(
             status="ok",
             timestamp=datetime.now().isoformat()
         )
-    
+
     # ============================================================
-    # 静态文件托管（前端 SPA）
+    # Static File Hosting (Frontend SPA)
     # ============================================================
-    
+
     if has_frontend:
-        # 挂载静态资源目录
+        # Mount static assets directory
         assets_dir = static_dir / "assets"
         if assets_dir.exists():
             app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
-        
-        # SPA 路由回退
+
+        # SPA route fallback
         @app.get("/{full_path:path}", include_in_schema=False)
         async def serve_spa(request: Request, full_path: str):
-            """SPA 路由回退 - 非 API 路由返回 index.html"""
+            """SPA route fallback - return index.html for non-API routes"""
             if full_path.startswith("api/"):
                 return None
-            
+
             file_path = static_dir / full_path
             if file_path.exists() and file_path.is_file():
                 return FileResponse(file_path)
-            
+
             return FileResponse(static_dir / "index.html")
-    
+
     return app
 
 
-# 默认应用实例（供 uvicorn 直接使用）
+# Default application instance (for direct use by uvicorn)
 app = create_app()

@@ -1,40 +1,40 @@
 #!/bin/bash
 # ===================================
-# A股/港股/美股 智能分析系统 - 测试脚本
+# A-Share/HK/US Stock Smart Analysis System - Test Script
 # ===================================
 #
-# 使用方法：
-#   ./test.sh [测试场景]
+# Usage:
+#   ./test.sh [test scenario]
 #
-# 测试场景：
-#   market      - 仅大盘复盘
-#   a-stock     - A股个股分析（茅台、平安银行）
-#   etf         - etf分析(卫星etf 563230)
-#   hk-stock    - 港股分析（腾讯、阿里）
-#   us-stock    - 美股分析（苹果、特斯拉）
-#   mixed       - 混合市场分析
-#   single      - 单股模式测试
-#   dry-run     - 仅获取数据不分析
-#   full        - 完整流程测试
-#   quick       - 快速测试（单只股票）
-#   all         - 运行所有测试
+# Test scenarios:
+#   market      - Market review only
+#   a-stock     - A-share individual stock analysis (Moutai, Ping An Bank)
+#   etf         - ETF analysis (Satellite ETF 563230)
+#   hk-stock    - HK stock analysis (Tencent, Alibaba)
+#   us-stock    - US stock analysis (Apple, Tesla)
+#   mixed       - Mixed market analysis
+#   single      - Single stock mode test
+#   dry-run     - Fetch data only, no analysis
+#   full        - Full workflow test
+#   quick       - Quick test (single stock)
+#   all         - Run all tests
 #
-# 示例：
-#   ./test.sh market      # 测试大盘复盘
-#   ./test.sh us-stock    # 测试美股分析
-#   ./test.sh quick       # 快速测试
+# Examples:
+#   ./test.sh market      # Test market review
+#   ./test.sh us-stock    # Test US stock analysis
+#   ./test.sh quick       # Quick test
 #
 
 set -e
 
-# 颜色定义
+# Color definitions
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-# 打印带颜色的信息
+# Print colored messages
 info() {
     echo -e "${BLUE}[INFO]${NC} $1"
 }
@@ -59,110 +59,110 @@ header() {
     echo ""
 }
 
-# 检查Python环境
+# Check Python environment
 check_python() {
     if ! command -v python3 &> /dev/null; then
-        error "Python3 未安装"
+        error "Python3 is not installed"
         exit 1
     fi
-    info "Python版本: $(python3 --version)"
+    info "Python version: $(python3 --version)"
 }
 
-# 检查依赖
+# Check dependencies
 check_deps() {
-    info "检查依赖..."
-    python3 -c "import yfinance" 2>/dev/null || { warn "yfinance 未安装，美股测试可能失败"; }
-    python3 -c "import akshare" 2>/dev/null || { warn "akshare 未安装，A股/港股测试可能失败"; }
-    success "依赖检查完成"
+    info "Checking dependencies..."
+    python3 -c "import yfinance" 2>/dev/null || { warn "yfinance not installed, US stock tests may fail"; }
+    python3 -c "import akshare" 2>/dev/null || { warn "akshare not installed, A-share/HK stock tests may fail"; }
+    success "Dependency check complete"
 }
 
-# ==================== 测试场景 ====================
+# ==================== Test Scenarios ====================
 
-# 测试1: 大盘复盘
+# Test 1: Market review
 test_market() {
-    header "测试场景: 大盘复盘"
-    info "运行大盘复盘分析..."
+    header "Test Scenario: Market Review"
+    info "Running market review analysis..."
     python3 main.py --market-review "$@"
-    success "大盘复盘测试完成"
+    success "Market review test complete"
 }
 
-# 测试2: A股分析
+# Test 2: A-share analysis
 test_a_stock() {
-    header "测试场景: A股分析"
-    info "分析A股: 600519(茅台), 000001(平安银行)"
+    header "Test Scenario: A-Share Analysis"
+    info "Analyzing A-shares: 600519(Moutai), 000001(Ping An Bank)"
     python3 main.py --stocks 600519,000001  --no-market-review "$@"
-    success "A股分析测试完成"
+    success "A-share analysis test complete"
 }
 
-# 测试2.5: ETF分析
+# Test 2.5: ETF analysis
 test_etf() {
-    header "测试场景: ETF分析"
-    info "分析ETF: 563230(卫星ETF)"
+    header "Test Scenario: ETF Analysis"
+    info "Analyzing ETF: 563230(Satellite ETF)"
     python3 main.py --stocks 563230,512400 --no-market-review "$@"
-    success "ETF分析测试完成"
+    success "ETF analysis test complete"
 }
 
-# 测试3: 港股分析
+# Test 3: HK stock analysis
 test_hk_stock() {
-    header "测试场景: 港股分析"
-    info "分析港股: hk00700(腾讯), hk09988(阿里)"
+    header "Test Scenario: HK Stock Analysis"
+    info "Analyzing HK stocks: hk00700(Tencent), hk09988(Alibaba)"
     python3 main.py --stocks hk00700,hk09988 --no-market-review "$@"
-    success "港股分析测试完成"
+    success "HK stock analysis test complete"
 }
 
-# 测试4: 美股分析
+# Test 4: US stock analysis
 test_us_stock() {
-    header "测试场景: 美股分析"
-    info "分析美股: AAPL(苹果), TSLA(特斯拉)"
-    # 允许透传参数，默认不带 --no-notify
+    header "Test Scenario: US Stock Analysis"
+    info "Analyzing US stocks: AAPL(Apple), TSLA(Tesla)"
+    # Allow passthrough params, default without --no-notify
     python3 main.py --stocks AAPL --no-market-review "$@"
-    success "美股分析测试完成"
+    success "US stock analysis test complete"
 }
 
-# 测试5: 混合市场
+# Test 5: Mixed market
 test_mixed() {
-    header "测试场景: 混合市场分析"
-    info "分析混合市场: 600519(A股), hk00700(港股), AAPL(美股)"
+    header "Test Scenario: Mixed Market Analysis"
+    info "Analyzing mixed markets: 600519(A-share), hk00700(HK stock), AAPL(US stock)"
     python3 main.py --stocks 600519,hk00700,AAPL --no-market-review
-    success "混合市场测试完成"
+    success "Mixed market test complete"
 }
 
-# 测试6: 单股推送模式
+# Test 6: Single stock push mode
 test_single() {
-    header "测试场景: 单股推送模式"
-    info "测试单股推送模式..."
+    header "Test Scenario: Single Stock Push Mode"
+    info "Testing single stock push mode..."
     python3 main.py --stocks 600519 --single-notify --no-market-review
-    success "单股推送模式测试完成"
+    success "Single stock push mode test complete"
 }
 
-# 测试7: dry-run模式
+# Test 7: Dry-run mode
 test_dry_run() {
-    header "测试场景: Dry-Run 模式"
-    info "仅获取数据，不进行AI分析..."
+    header "Test Scenario: Dry-Run Mode"
+    info "Fetching data only, no AI analysis..."
     python3 main.py --stocks 600519,AAPL --dry-run --no-notify
-    success "Dry-Run 测试完成"
+    success "Dry-Run test complete"
 }
 
-# 测试8: 完整流程
+# Test 8: Full workflow
 test_full() {
-    header "测试场景: 完整流程"
-    info "运行完整分析流程（个股+大盘）..."
+    header "Test Scenario: Full Workflow"
+    info "Running full analysis workflow (individual stocks + market review)..."
     python3 main.py --stocks 600519 --no-notify
-    success "完整流程测试完成"
+    success "Full workflow test complete"
 }
 
-# 测试9: 快速测试
+# Test 9: Quick test
 test_quick() {
-    header "测试场景: 快速测试"
-    info "单只股票快速测试..."
+    header "Test Scenario: Quick Test"
+    info "Single stock quick test..."
     python3 main.py --stocks 600519 --no-market-review
-    success "快速测试完成"
+    success "Quick test complete"
 }
 
-# 测试10: 代码识别测试
+# Test 10: Code recognition test
 test_code_recognition() {
-    header "测试场景: 代码识别"
-    info "测试股票代码识别逻辑..."
+    header "Test Scenario: Code Recognition"
+    info "Testing stock code recognition logic..."
 
     python3 << 'PYTEST'
 import sys
@@ -170,17 +170,17 @@ sys.path.insert(0, '.')
 from data_provider.akshare_fetcher import _is_hk_code, _is_us_code
 
 test_cases = [
-    # (代码, 预期HK, 预期US, 描述)
-    ("AAPL", False, True, "美股-苹果"),
-    ("TSLA", False, True, "美股-特斯拉"),
-    ("BRK.B", False, True, "美股-伯克希尔B"),
-    ("hk00700", True, False, "港股-腾讯"),
-    ("HK09988", True, False, "港股-阿里"),
-    ("600519", False, False, "A股-茅台"),
-    ("000001", False, False, "A股-平安"),
+    # (code, expected_HK, expected_US, description)
+    ("AAPL", False, True, "US-Apple"),
+    ("TSLA", False, True, "US-Tesla"),
+    ("BRK.B", False, True, "US-Berkshire B"),
+    ("hk00700", True, False, "HK-Tencent"),
+    ("HK09988", True, False, "HK-Alibaba"),
+    ("600519", False, False, "A-share-Moutai"),
+    ("000001", False, False, "A-share-Ping An"),
 ]
 
-print("\n股票代码识别测试:")
+print("\nStock code recognition test:")
 print("-" * 60)
 all_pass = True
 for code, exp_hk, exp_us, desc in test_cases:
@@ -188,22 +188,22 @@ for code, exp_hk, exp_us, desc in test_cases:
     is_us = _is_us_code(code)
     hk_ok = is_hk == exp_hk
     us_ok = is_us == exp_us
-    status = "✅" if (hk_ok and us_ok) else "❌"
+    status = "PASS" if (hk_ok and us_ok) else "FAIL"
     all_pass = all_pass and hk_ok and us_ok
     print(f"{status} {code:10} | HK:{is_hk:5} US:{is_us:5} | {desc}")
 
 print("-" * 60)
-print(f"{'✅ 所有测试通过!' if all_pass else '❌ 有测试失败!'}")
+print(f"{'All tests passed!' if all_pass else 'Some tests failed!'}")
 sys.exit(0 if all_pass else 1)
 PYTEST
 
-    success "代码识别测试完成"
+    success "Code recognition test complete"
 }
 
-# 测试11: YFinance代码转换测试
+# Test 11: YFinance code conversion test
 test_yfinance_convert() {
-    header "测试场景: YFinance 代码转换"
-    info "测试YFinance代码转换逻辑..."
+    header "Test Scenario: YFinance Code Conversion"
+    info "Testing YFinance code conversion logic..."
 
     python3 << 'PYTEST'
 import sys
@@ -213,62 +213,62 @@ from data_provider.yfinance_fetcher import YfinanceFetcher
 fetcher = YfinanceFetcher()
 
 test_cases = [
-    ("AAPL", "AAPL", "美股"),
-    ("tsla", "TSLA", "美股小写"),
-    ("BRK.B", "BRK.B", "美股特殊"),
-    ("hk00700", "0700.HK", "港股"),
-    ("HK09988", "9988.HK", "港股大写"),
-    ("600519", "600519.SS", "A股沪市"),
-    ("000001", "000001.SZ", "A股深市"),
-    ("300750", "300750.SZ", "A股创业板"),
+    ("AAPL", "AAPL", "US stock"),
+    ("tsla", "TSLA", "US stock lowercase"),
+    ("BRK.B", "BRK.B", "US stock special"),
+    ("hk00700", "0700.HK", "HK stock"),
+    ("HK09988", "9988.HK", "HK stock uppercase"),
+    ("600519", "600519.SS", "A-share Shanghai"),
+    ("000001", "000001.SZ", "A-share Shenzhen"),
+    ("300750", "300750.SZ", "A-share ChiNext"),
 ]
 
-print("\nYFinance 代码转换测试:")
+print("\nYFinance code conversion test:")
 print("-" * 60)
 all_pass = True
 for input_code, expected, desc in test_cases:
     result = fetcher._convert_stock_code(input_code)
-    status = "✅" if result == expected else "❌"
+    status = "PASS" if result == expected else "FAIL"
     all_pass = all_pass and (result == expected)
-    print(f"{status} {input_code:10} -> {result:12} (期望: {expected:12}) | {desc}")
+    print(f"{status} {input_code:10} -> {result:12} (expected: {expected:12}) | {desc}")
 
 print("-" * 60)
-print(f"{'✅ 所有测试通过!' if all_pass else '❌ 有测试失败!'}")
+print(f"{'All tests passed!' if all_pass else 'Some tests failed!'}")
 sys.exit(0 if all_pass else 1)
 PYTEST
 
-    success "YFinance 代码转换测试完成"
+    success "YFinance code conversion test complete"
 }
 
-# 测试12: 语法检查
+# Test 12: Syntax check
 test_syntax() {
-    header "测试场景: Python 语法检查"
-    info "检查所有Python文件语法..."
+    header "Test Scenario: Python Syntax Check"
+    info "Checking all Python file syntax..."
 
     python3 -m py_compile main.py src/config.py src/notification.py \
         data_provider/akshare_fetcher.py \
         data_provider/yfinance_fetcher.py \
         bot/commands/analyze.py
 
-    success "语法检查通过"
+    success "Syntax check passed"
 }
 
-# 测试13: Flake8 静态检查
+# Test 13: Flake8 static analysis
 test_flake8() {
-    header "测试场景: Flake8 静态检查"
-    info "运行 Flake8 检查严重错误..."
+    header "Test Scenario: Flake8 Static Analysis"
+    info "Running Flake8 to check for critical errors..."
 
     if command -v flake8 &> /dev/null; then
         flake8 main.py src/config.py src/notification.py --select=F821,E999 --max-line-length=120
-        success "Flake8 检查通过"
+        success "Flake8 check passed"
     else
-        warn "Flake8 未安装，跳过检查"
+        warn "Flake8 not installed, skipping check"
     fi
 }
 
-# 运行所有测试
+# Run all tests
 test_all() {
-    header "运行所有测试"
+    header "Running All Tests"
 
     test_syntax
     test_code_recognition
@@ -276,19 +276,19 @@ test_all() {
     test_flake8
 
     echo ""
-    info "以下测试需要网络和API配置，可能会失败:"
+    info "The following tests require network and API configuration, and may fail:"
     echo ""
 
-    test_dry_run || warn "Dry-Run 测试失败（可能是网络问题）"
-    test_quick || warn "快速测试失败（可能是API问题）"
+    test_dry_run || warn "Dry-Run test failed (possibly network issue)"
+    test_quick || warn "Quick test failed (possibly API issue)"
 
-    success "所有测试完成!"
+    success "All tests complete!"
 }
 
-# ==================== 主程序 ====================
+# ==================== Main Program ====================
 
 main() {
-    header "A股/港股/美股 智能分析系统 - 测试"
+    header "A-Share/HK/US Stock Smart Analysis System - Tests"
 
     check_python
     check_deps
@@ -355,30 +355,30 @@ main() {
             test_all "$@"
             ;;
         help|--help|-h|*)
-            echo "使用方法: $0 [测试场景]"
+            echo "Usage: $0 [test scenario]"
             echo ""
-            echo "测试场景:"
-            echo "  market      - 仅大盘复盘"
-            echo "  a-stock     - A股个股分析"
-            echo "  etf         - ETF分析"
-            echo "  hk-stock    - 港股分析"
-            echo "  us-stock    - 美股分析"
-            echo "  mixed       - 混合市场分析"
-            echo "  single      - 单股推送模式"
-            echo "  dry-run     - 仅获取数据"
-            echo "  full        - 完整流程"
-            echo "  quick       - 快速测试（推荐）"
-            echo "  code        - 代码识别测试"
-            echo "  yfinance    - YFinance转换测试"
-            echo "  syntax      - 语法检查"
-            echo "  flake8      - 静态检查"
-            echo "  all         - 运行所有测试"
+            echo "Test scenarios:"
+            echo "  market      - Market review only"
+            echo "  a-stock     - A-share individual stock analysis"
+            echo "  etf         - ETF analysis"
+            echo "  hk-stock    - HK stock analysis"
+            echo "  us-stock    - US stock analysis"
+            echo "  mixed       - Mixed market analysis"
+            echo "  single      - Single stock push mode"
+            echo "  dry-run     - Fetch data only"
+            echo "  full        - Full workflow"
+            echo "  quick       - Quick test (recommended)"
+            echo "  code        - Code recognition test"
+            echo "  yfinance    - YFinance conversion test"
+            echo "  syntax      - Syntax check"
+            echo "  flake8      - Static analysis"
+            echo "  all         - Run all tests"
             echo ""
-            echo "示例:"
-            echo "  $0 quick     # 快速测试"
-            echo "  $0 us-stock  # 测试美股"
-            echo "  $0 code      # 测试代码识别"
-            echo "  $0 all       # 运行所有测试"
+            echo "Examples:"
+            echo "  $0 quick     # Quick test"
+            echo "  $0 us-stock  # Test US stocks"
+            echo "  $0 code      # Test code recognition"
+            echo "  $0 all       # Run all tests"
             ;;
     esac
 }

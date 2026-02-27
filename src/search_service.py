@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-A股自选股智能分析系统 - 搜索服务模块
+Stock Analysis System - Search Service Module
 ===================================
 
-职责：
-1. 提供统一的新闻搜索接口
-2. 支持 Tavily 和 SerpAPI 两种搜索引擎
-3. 多 Key 负载均衡和故障转移
-4. 搜索结果缓存和格式化
+Responsibilities:
+1. Provide a unified news search interface
+2. Support multiple search engines (Tavily, SerpAPI, Bocha, Brave)
+3. Multi-key load balancing and failover
+4. Search result caching and formatting
 """
 
 import logging
@@ -29,28 +29,28 @@ logger = logging.getLogger(__name__)
 
 def fetch_url_content(url: str, timeout: int = 5) -> str:
     """
-    获取 URL 网页正文内容 (使用 newspaper3k)
+    Fetch web page body content from a URL (using newspaper3k).
     """
     try:
-        # 配置 newspaper3k
+        # Configure newspaper3k
         config = Config()
         config.browser_user_agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
         config.request_timeout = timeout
-        config.fetch_images = False  # 不下载图片
-        config.memoize_articles = False # 不缓存
+        config.fetch_images = False  # Don't download images
+        config.memoize_articles = False # Don't cache
 
-        article = Article(url, config=config, language='zh') # 默认中文，但也支持其他
+        article = Article(url, config=config, language='zh') # Default Chinese, but supports others
         article.download()
         article.parse()
 
-        # 获取正文
+        # Get body text
         text = article.text.strip()
 
-        # 简单的后处理，去除空行
+        # Simple post-processing: remove blank lines
         lines = [line.strip() for line in text.split('\n') if line.strip()]
         text = '\n'.join(lines)
 
-        return text[:1500]  # 限制返回长度（比 bs4 稍微多一点，因为 newspaper 解析更干净）
+        return text[:1500]  # Limit return length (slightly more than bs4 since newspaper parses cleaner)
     except Exception as e:
         logger.debug(f"Fetch content failed for {url}: {e}")
 
@@ -59,116 +59,116 @@ def fetch_url_content(url: str, timeout: int = 5) -> str:
 
 @dataclass
 class SearchResult:
-    """搜索结果数据类"""
+    """Search result data class"""
     title: str
-    snippet: str  # 摘要
+    snippet: str  # Summary
     url: str
-    source: str  # 来源网站
+    source: str  # Source website
     published_date: Optional[str] = None
-    
+
     def to_text(self) -> str:
-        """转换为文本格式"""
+        """Convert to text format"""
         date_str = f" ({self.published_date})" if self.published_date else ""
-        return f"【{self.source}】{self.title}{date_str}\n{self.snippet}"
+        return f"[{self.source}] {self.title}{date_str}\n{self.snippet}"
 
 
-@dataclass 
+@dataclass
 class SearchResponse:
-    """搜索响应"""
+    """Search response"""
     query: str
     results: List[SearchResult]
-    provider: str  # 使用的搜索引擎
+    provider: str  # Search engine used
     success: bool = True
     error_message: Optional[str] = None
-    search_time: float = 0.0  # 搜索耗时（秒）
-    
+    search_time: float = 0.0  # Search duration (seconds)
+
     def to_context(self, max_results: int = 5) -> str:
-        """将搜索结果转换为可用于 AI 分析的上下文"""
+        """Convert search results to context for AI analysis"""
         if not self.success or not self.results:
-            return f"搜索 '{self.query}' 未找到相关结果。"
-        
-        lines = [f"【{self.query} 搜索结果】（来源：{self.provider}）"]
+            return f"Search for '{self.query}' found no relevant results."
+
+        lines = [f"[Search Results for '{self.query}'] (Source: {self.provider})"]
         for i, result in enumerate(self.results[:max_results], 1):
             lines.append(f"\n{i}. {result.to_text()}")
-        
+
         return "\n".join(lines)
 
 
 class BaseSearchProvider(ABC):
-    """搜索引擎基类"""
-    
+    """Search engine base class"""
+
     def __init__(self, api_keys: List[str], name: str):
         """
-        初始化搜索引擎
-        
+        Initialize search engine.
+
         Args:
-            api_keys: API Key 列表（支持多个 key 负载均衡）
-            name: 搜索引擎名称
+            api_keys: List of API keys (supports multiple keys for load balancing)
+            name: Search engine name
         """
         self._api_keys = api_keys
         self._name = name
         self._key_cycle = cycle(api_keys) if api_keys else None
         self._key_usage: Dict[str, int] = {key: 0 for key in api_keys}
         self._key_errors: Dict[str, int] = {key: 0 for key in api_keys}
-    
+
     @property
     def name(self) -> str:
         return self._name
-    
+
     @property
     def is_available(self) -> bool:
-        """检查是否有可用的 API Key"""
+        """Check if any API key is available"""
         return bool(self._api_keys)
-    
+
     def _get_next_key(self) -> Optional[str]:
         """
-        获取下一个可用的 API Key（负载均衡）
-        
-        策略：轮询 + 跳过错误过多的 key
+        Get next available API key (load balancing).
+
+        Strategy: round-robin + skip keys with too many errors
         """
         if not self._key_cycle:
             return None
-        
-        # 最多尝试所有 key
+
+        # Try all keys at most
         for _ in range(len(self._api_keys)):
             key = next(self._key_cycle)
-            # 跳过错误次数过多的 key（超过 3 次）
+            # Skip keys with too many errors (more than 3)
             if self._key_errors.get(key, 0) < 3:
                 return key
-        
-        # 所有 key 都有问题，重置错误计数并返回第一个
-        logger.warning(f"[{self._name}] 所有 API Key 都有错误记录，重置错误计数")
+
+        # All keys have issues, reset error counts and return the first one
+        logger.warning(f"[{self._name}] All API keys have error records, resetting error counts")
         self._key_errors = {key: 0 for key in self._api_keys}
         return self._api_keys[0] if self._api_keys else None
-    
+
     def _record_success(self, key: str) -> None:
-        """记录成功使用"""
+        """Record successful usage"""
         self._key_usage[key] = self._key_usage.get(key, 0) + 1
-        # 成功后减少错误计数
+        # Reduce error count after success
         if key in self._key_errors and self._key_errors[key] > 0:
             self._key_errors[key] -= 1
-    
+
     def _record_error(self, key: str) -> None:
-        """记录错误"""
+        """Record error"""
         self._key_errors[key] = self._key_errors.get(key, 0) + 1
-        logger.warning(f"[{self._name}] API Key {key[:8]}... 错误计数: {self._key_errors[key]}")
-    
+        logger.warning(f"[{self._name}] API Key {key[:8]}... error count: {self._key_errors[key]}")
+
     @abstractmethod
     def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
-        """执行搜索（子类实现）"""
+        """Execute search (implemented by subclasses)"""
         pass
-    
+
     def search(self, query: str, max_results: int = 5, days: int = 7) -> SearchResponse:
         """
-        执行搜索
-        
+        Execute search.
+
         Args:
-            query: 搜索关键词
-            max_results: 最大返回结果数
-            days: 搜索最近几天的时间范围（默认7天）
-            
+            query: Search keywords
+            max_results: Maximum number of results to return
+            days: Time range in days for recent search (default 7 days)
+
         Returns:
-            SearchResponse 对象
+            SearchResponse object
         """
         api_key = self._get_next_key()
         if not api_key:
@@ -177,26 +177,26 @@ class BaseSearchProvider(ABC):
                 results=[],
                 provider=self._name,
                 success=False,
-                error_message=f"{self._name} 未配置 API Key"
+                error_message=f"{self._name} API key not configured"
             )
-        
+
         start_time = time.time()
         try:
             response = self._do_search(query, api_key, max_results, days=days)
             response.search_time = time.time() - start_time
-            
+
             if response.success:
                 self._record_success(api_key)
-                logger.info(f"[{self._name}] 搜索 '{query}' 成功，返回 {len(response.results)} 条结果，耗时 {response.search_time:.2f}s")
+                logger.info(f"[{self._name}] Search '{query}' succeeded, returned {len(response.results)} results, took {response.search_time:.2f}s")
             else:
                 self._record_error(api_key)
-            
+
             return response
-            
+
         except Exception as e:
             self._record_error(api_key)
             elapsed = time.time() - start_time
-            logger.error(f"[{self._name}] 搜索 '{query}' 失败: {e}")
+            logger.error(f"[{self._name}] Search '{query}' failed: {e}")
             return SearchResponse(
                 query=query,
                 results=[],
@@ -209,21 +209,21 @@ class BaseSearchProvider(ABC):
 
 class TavilySearchProvider(BaseSearchProvider):
     """
-    Tavily 搜索引擎
-    
-    特点：
-    - 专为 AI/LLM 优化的搜索 API
-    - 免费版每月 1000 次请求
-    - 返回结构化的搜索结果
-    
-    文档：https://docs.tavily.com/
+    Tavily Search Engine
+
+    Features:
+    - Search API optimized for AI/LLM
+    - Free tier: 1000 requests per month
+    - Returns structured search results
+
+    Docs: https://docs.tavily.com/
     """
-    
+
     def __init__(self, api_keys: List[str]):
         super().__init__(api_keys, "Tavily")
-    
+
     def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
-        """执行 Tavily 搜索"""
+        """Execute Tavily search"""
         try:
             from tavily import TavilyClient
         except ImportError:
@@ -232,50 +232,50 @@ class TavilySearchProvider(BaseSearchProvider):
                 results=[],
                 provider=self.name,
                 success=False,
-                error_message="tavily-python 未安装，请运行: pip install tavily-python"
+                error_message="tavily-python not installed, run: pip install tavily-python"
             )
-        
+
         try:
             client = TavilyClient(api_key=api_key)
-            
-            # 执行搜索（优化：使用advanced深度、限制最近几天）
+
+            # Execute search (optimized: use advanced depth, limit to recent days)
             response = client.search(
                 query=query,
-                search_depth="advanced",  # advanced 获取更多结果
+                search_depth="advanced",  # advanced for more results
                 max_results=max_results,
                 include_answer=False,
                 include_raw_content=False,
-                days=days,  # 搜索最近天数的内容
+                days=days,  # Search content from recent days
             )
-            
-            # 记录原始响应到日志
-            logger.info(f"[Tavily] 搜索完成，query='{query}', 返回 {len(response.get('results', []))} 条结果")
-            logger.debug(f"[Tavily] 原始响应: {response}")
-            
-            # 解析结果
+
+            # Log raw response
+            logger.info(f"[Tavily] Search complete, query='{query}', returned {len(response.get('results', []))} results")
+            logger.debug(f"[Tavily] Raw response: {response}")
+
+            # Parse results
             results = []
             for item in response.get('results', []):
                 results.append(SearchResult(
                     title=item.get('title', ''),
-                    snippet=item.get('content', '')[:500],  # 截取前500字
+                    snippet=item.get('content', '')[:500],  # Truncate to 500 chars
                     url=item.get('url', ''),
                     source=self._extract_domain(item.get('url', '')),
                     published_date=item.get('published_date'),
                 ))
-            
+
             return SearchResponse(
                 query=query,
                 results=results,
                 provider=self.name,
                 success=True,
             )
-            
+
         except Exception as e:
             error_msg = str(e)
-            # 检查是否是配额问题
+            # Check if it's a quota issue
             if 'rate limit' in error_msg.lower() or 'quota' in error_msg.lower():
-                error_msg = f"API 配额已用尽: {error_msg}"
-            
+                error_msg = f"API quota exhausted: {error_msg}"
+
             return SearchResponse(
                 query=query,
                 results=[],
@@ -283,36 +283,36 @@ class TavilySearchProvider(BaseSearchProvider):
                 success=False,
                 error_message=error_msg
             )
-    
+
     @staticmethod
     def _extract_domain(url: str) -> str:
-        """从 URL 提取域名作为来源"""
+        """Extract domain from URL as source"""
         try:
             from urllib.parse import urlparse
             parsed = urlparse(url)
             domain = parsed.netloc.replace('www.', '')
-            return domain or '未知来源'
+            return domain or 'Unknown Source'
         except Exception:
-            return '未知来源'
+            return 'Unknown Source'
 
 
 class SerpAPISearchProvider(BaseSearchProvider):
     """
-    SerpAPI 搜索引擎
-    
-    特点：
-    - 支持 Google、Bing、百度等多种搜索引擎
-    - 免费版每月 100 次请求
-    - 返回真实的搜索结果
-    
-    文档：https://serpapi.com/baidu-search-api?utm_source=github_daily_stock_analysis
+    SerpAPI Search Engine
+
+    Features:
+    - Supports Google, Bing, Baidu and other search engines
+    - Free tier: 100 requests per month
+    - Returns real search results
+
+    Docs: https://serpapi.com/baidu-search-api?utm_source=github_daily_stock_analysis
     """
-    
+
     def __init__(self, api_keys: List[str]):
         super().__init__(api_keys, "SerpAPI")
-    
+
     def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
-        """执行 SerpAPI 搜索"""
+        """Execute SerpAPI search"""
         try:
             from serpapi import GoogleSearch
         except ImportError:
@@ -321,71 +321,71 @@ class SerpAPISearchProvider(BaseSearchProvider):
                 results=[],
                 provider=self.name,
                 success=False,
-                error_message="google-search-results 未安装，请运行: pip install google-search-results"
+                error_message="google-search-results not installed, run: pip install google-search-results"
             )
-        
-        try:
-            # 确定时间范围参数 tbs
-            tbs = "qdr:w"  # 默认一周
-            if days <= 1:
-                tbs = "qdr:d"  # 过去24小时
-            elif days <= 7:
-                tbs = "qdr:w"  # 过去一周
-            elif days <= 30:
-                tbs = "qdr:m"  # 过去一月
-            else:
-                tbs = "qdr:y"  # 过去一年
 
-            # 使用 Google 搜索 (获取 Knowledge Graph, Answer Box 等)
+        try:
+            # Determine time range parameter tbs
+            tbs = "qdr:w"  # Default: one week
+            if days <= 1:
+                tbs = "qdr:d"  # Past 24 hours
+            elif days <= 7:
+                tbs = "qdr:w"  # Past week
+            elif days <= 30:
+                tbs = "qdr:m"  # Past month
+            else:
+                tbs = "qdr:y"  # Past year
+
+            # Use Google Search (get Knowledge Graph, Answer Box, etc.)
             params = {
                 "engine": "google",
                 "q": query,
                 "api_key": api_key,
-                "google_domain": "google.com.hk", # 使用香港谷歌，中文支持较好
-                "hl": "zh-cn",  # 中文界面
-                "gl": "cn",     # 中国地区偏好
-                "tbs": tbs,     # 时间范围限制
-                "num": max_results # 请求的结果数量，注意：Google API有时不严格遵守
+                "google_domain": "google.com.hk", # Use Hong Kong Google for better Chinese support
+                "hl": "zh-cn",  # Chinese interface
+                "gl": "cn",     # China region preference
+                "tbs": tbs,     # Time range limit
+                "num": max_results # Requested result count (note: Google API may not strictly follow this)
             }
-            
+
             search = GoogleSearch(params)
             response = search.get_dict()
-            
-            # 记录原始响应到日志
-            logger.debug(f"[SerpAPI] 原始响应 keys: {response.keys()}")
-            
-            # 解析结果
+
+            # Log raw response
+            logger.debug(f"[SerpAPI] Raw response keys: {response.keys()}")
+
+            # Parse results
             results = []
-            
-            # 1. 解析 Knowledge Graph (知识图谱)
+
+            # 1. Parse Knowledge Graph
             kg = response.get('knowledge_graph', {})
             if kg:
-                title = kg.get('title', '知识图谱')
+                title = kg.get('title', 'Knowledge Graph')
                 desc = kg.get('description', '')
-                
-                # 提取额外属性
+
+                # Extract additional properties
                 details = []
                 for key in ['type', 'founded', 'headquarters', 'employees', 'ceo']:
                     val = kg.get(key)
                     if val:
                         details.append(f"{key}: {val}")
-                        
+
                 snippet = f"{desc}\n" + " | ".join(details) if details else desc
-                
+
                 results.append(SearchResult(
-                    title=f"[知识图谱] {title}",
+                    title=f"[Knowledge Graph] {title}",
                     snippet=snippet,
                     url=kg.get('source', {}).get('link', ''),
                     source="Google Knowledge Graph"
                 ))
-                
-            # 2. 解析 Answer Box (精选回答/行情卡片)
+
+            # 2. Parse Answer Box (Featured Answer / Quote Card)
             ab = response.get('answer_box', {})
             if ab:
-                ab_title = ab.get('title', '精选回答')
+                ab_title = ab.get('title', 'Featured Answer')
                 ab_snippet = ""
-                
-                # 财经类回答
+
+                # Finance-type answer
                 if ab.get('type') == 'finance_results':
                     stock = ab.get('stock', '')
                     price = ab.get('price', '')
@@ -393,11 +393,11 @@ class SerpAPISearchProvider(BaseSearchProvider):
                     movement = ab.get('price_movement', {})
                     mv_val = movement.get('percentage', 0)
                     mv_dir = movement.get('movement', '')
-                    
-                    ab_title = f"[行情卡片] {stock}"
-                    ab_snippet = f"价格: {price} {currency}\n涨跌: {mv_dir} {mv_val}%"
-                    
-                    # 提取表格数据
+
+                    ab_title = f"[Quote Card] {stock}"
+                    ab_snippet = f"Price: {price} {currency}\nChange: {mv_dir} {mv_val}%"
+
+                    # Extract table data
                     if 'table' in ab:
                         table_data = []
                         for row in ab['table']:
@@ -405,68 +405,68 @@ class SerpAPISearchProvider(BaseSearchProvider):
                                 table_data.append(f"{row['name']}: {row['value']}")
                         if table_data:
                             ab_snippet += "\n" + "; ".join(table_data)
-                            
-                # 普通文本回答
+
+                # Plain text answer
                 elif 'snippet' in ab:
                     ab_snippet = ab.get('snippet', '')
                     list_items = ab.get('list', [])
                     if list_items:
                         ab_snippet += "\n" + "\n".join([f"- {item}" for item in list_items])
-                
+
                 elif 'answer' in ab:
                     ab_snippet = ab.get('answer', '')
-                    
+
                 if ab_snippet:
                     results.append(SearchResult(
-                        title=f"[精选回答] {ab_title}",
+                        title=f"[Featured Answer] {ab_title}",
                         snippet=ab_snippet,
                         url=ab.get('link', '') or ab.get('displayed_link', ''),
                         source="Google Answer Box"
                     ))
 
-            # 3. 解析 Related Questions (相关问题)
+            # 3. Parse Related Questions
             rqs = response.get('related_questions', [])
-            for rq in rqs[:3]: # 取前3个
+            for rq in rqs[:3]: # Take top 3
                 question = rq.get('question', '')
                 snippet = rq.get('snippet', '')
                 link = rq.get('link', '')
-                
+
                 if question and snippet:
                      results.append(SearchResult(
-                        title=f"[相关问题] {question}",
+                        title=f"[Related Question] {question}",
                         snippet=snippet,
                         url=link,
                         source="Google Related Questions"
                      ))
 
-            # 4. 解析 Organic Results (自然搜索结果)
+            # 4. Parse Organic Results
             organic_results = response.get('organic_results', [])
 
             for item in organic_results[:max_results]:
                 link = item.get('link', '')
                 snippet = item.get('snippet', '')
 
-                # 增强：如果需要，解析网页正文
-                # 策略：如果摘要太短，或者为了获取更多信息，可以请求网页
-                # 这里我们对所有结果尝试获取正文，但为了性能，仅获取前1000字符
+                # Enhancement: parse web page body if needed
+                # Strategy: if snippet is too short, or to get more info, fetch the page
+                # Here we try to fetch body for all results, but limit to first 1000 chars for performance
                 content = ""
                 if link:
                    try:
                        fetched_content = fetch_url_content(link, timeout=5)
                        if fetched_content:
-                           # 如果获取到了正文，将其拼接到 snippet 中，或者替换 snippet
-                           # 这里选择拼接，保留原摘要
+                           # If body content was fetched, append to snippet or replace it
+                           # Here we choose to append, preserving the original snippet
                            content = fetched_content
                            if len(content) > 500:
-                               snippet = f"{snippet}\n\n【网页详情】\n{content[:500]}..."
+                               snippet = f"{snippet}\n\n[Page Details]\n{content[:500]}..."
                            else:
-                               snippet = f"{snippet}\n\n【网页详情】\n{content}"
+                               snippet = f"{snippet}\n\n[Page Details]\n{content}"
                    except Exception as e:
                        logger.debug(f"[SerpAPI] Fetch content failed: {e}")
 
                 results.append(SearchResult(
                     title=item.get('title', ''),
-                    snippet=snippet[:1000], # 限制总长度
+                    snippet=snippet[:1000], # Limit total length
                     url=link,
                     source=item.get('source', self._extract_domain(link)),
                     published_date=item.get('date'),
@@ -478,7 +478,7 @@ class SerpAPISearchProvider(BaseSearchProvider):
                 provider=self.name,
                 success=True,
             )
-            
+
         except Exception as e:
             error_msg = str(e)
             return SearchResponse(
@@ -488,36 +488,36 @@ class SerpAPISearchProvider(BaseSearchProvider):
                 success=False,
                 error_message=error_msg
             )
-    
+
     @staticmethod
     def _extract_domain(url: str) -> str:
-        """从 URL 提取域名"""
+        """Extract domain from URL"""
         try:
             from urllib.parse import urlparse
             parsed = urlparse(url)
-            return parsed.netloc.replace('www.', '') or '未知来源'
+            return parsed.netloc.replace('www.', '') or 'Unknown Source'
         except Exception:
-            return '未知来源'
+            return 'Unknown Source'
 
 
 class BochaSearchProvider(BaseSearchProvider):
     """
-    博查搜索引擎
-    
-    特点：
-    - 专为AI优化的中文搜索API
-    - 结果准确、摘要完整
-    - 支持时间范围过滤和AI摘要
-    - 兼容Bing Search API格式
-    
-    文档：https://bocha-ai.feishu.cn/wiki/RXEOw02rFiwzGSkd9mUcqoeAnNK
+    Bocha Search Engine
+
+    Features:
+    - AI-optimized Chinese search API
+    - Accurate results with complete summaries
+    - Supports time range filtering and AI summaries
+    - Compatible with Bing Search API format
+
+    Docs: https://bocha-ai.feishu.cn/wiki/RXEOw02rFiwzGSkd9mUcqoeAnNK
     """
-    
+
     def __init__(self, api_keys: List[str]):
         super().__init__(api_keys, "Bocha")
-    
+
     def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
-        """执行博查搜索"""
+        """Execute Bocha search"""
         try:
             import requests
         except ImportError:
@@ -526,20 +526,20 @@ class BochaSearchProvider(BaseSearchProvider):
                 results=[],
                 provider=self.name,
                 success=False,
-                error_message="requests 未安装，请运行: pip install requests"
+                error_message="requests not installed, run: pip install requests"
             )
-        
+
         try:
-            # API 端点
+            # API endpoint
             url = "https://api.bocha.cn/v1/web-search"
-            
-            # 请求头
+
+            # Request headers
             headers = {
                 'Authorization': f'Bearer {api_key}',
                 'Content-Type': 'application/json'
             }
-            
-            # 确定时间范围
+
+            # Determine time range
             freshness = "oneWeek"
             if days <= 1:
                 freshness = "oneDay"
@@ -550,20 +550,20 @@ class BochaSearchProvider(BaseSearchProvider):
             else:
                 freshness = "oneYear"
 
-            # 请求参数（严格按照API文档）
+            # Request parameters (strictly following API docs)
             payload = {
                 "query": query,
-                "freshness": freshness,  # 动态时间范围
-                "summary": True,  # 启用AI摘要
-                "count": min(max_results, 50)  # 最大50条
+                "freshness": freshness,  # Dynamic time range
+                "summary": True,  # Enable AI summary
+                "count": min(max_results, 50)  # Maximum 50 results
             }
-            
-            # 执行搜索
+
+            # Execute search
             response = requests.post(url, headers=headers, json=payload, timeout=10)
-            
-            # 检查HTTP状态码
+
+            # Check HTTP status code
             if response.status_code != 200:
-                # 尝试解析错误信息
+                # Try to parse error message
                 try:
                     if response.headers.get('content-type', '').startswith('application/json'):
                         error_data = response.json()
@@ -572,21 +572,21 @@ class BochaSearchProvider(BaseSearchProvider):
                         error_message = response.text
                 except Exception:
                     error_message = response.text
-                
-                # 根据错误码处理
+
+                # Handle by error code
                 if response.status_code == 403:
-                    error_msg = f"余额不足: {error_message}"
+                    error_msg = f"Insufficient balance: {error_message}"
                 elif response.status_code == 401:
-                    error_msg = f"API KEY无效: {error_message}"
+                    error_msg = f"Invalid API key: {error_message}"
                 elif response.status_code == 400:
-                    error_msg = f"请求参数错误: {error_message}"
+                    error_msg = f"Bad request parameters: {error_message}"
                 elif response.status_code == 429:
-                    error_msg = f"请求频率达到限制: {error_message}"
+                    error_msg = f"Rate limit reached: {error_message}"
                 else:
                     error_msg = f"HTTP {response.status_code}: {error_message}"
-                
-                logger.warning(f"[Bocha] 搜索失败: {error_msg}")
-                
+
+                logger.warning(f"[Bocha] Search failed: {error_msg}")
+
                 return SearchResponse(
                     query=query,
                     results=[],
@@ -594,12 +594,12 @@ class BochaSearchProvider(BaseSearchProvider):
                     success=False,
                     error_message=error_msg
                 )
-            
-            # 解析响应
+
+            # Parse response
             try:
                 data = response.json()
             except ValueError as e:
-                error_msg = f"响应JSON解析失败: {str(e)}"
+                error_msg = f"Response JSON parse failed: {str(e)}"
                 logger.error(f"[Bocha] {error_msg}")
                 return SearchResponse(
                     query=query,
@@ -608,10 +608,10 @@ class BochaSearchProvider(BaseSearchProvider):
                     success=False,
                     error_message=error_msg
                 )
-            
-            # 检查响应code
+
+            # Check response code
             if data.get('code') != 200:
-                error_msg = data.get('msg') or f"API返回错误码: {data.get('code')}"
+                error_msg = data.get('msg') or f"API returned error code: {data.get('code')}"
                 return SearchResponse(
                     query=query,
                     results=[],
@@ -619,43 +619,43 @@ class BochaSearchProvider(BaseSearchProvider):
                     success=False,
                     error_message=error_msg
                 )
-            
-            # 记录原始响应到日志
-            logger.info(f"[Bocha] 搜索完成，query='{query}'")
-            logger.debug(f"[Bocha] 原始响应: {data}")
-            
-            # 解析搜索结果
+
+            # Log raw response
+            logger.info(f"[Bocha] Search complete, query='{query}'")
+            logger.debug(f"[Bocha] Raw response: {data}")
+
+            # Parse search results
             results = []
             web_pages = data.get('data', {}).get('webPages', {})
             value_list = web_pages.get('value', [])
-            
+
             for item in value_list[:max_results]:
-                # 优先使用summary（AI摘要），fallback到snippet
+                # Prefer summary (AI summary), fallback to snippet
                 snippet = item.get('summary') or item.get('snippet', '')
-                
-                # 截取摘要长度
+
+                # Truncate summary length
                 if snippet:
                     snippet = snippet[:500]
-                
+
                 results.append(SearchResult(
                     title=item.get('name', ''),
                     snippet=snippet,
                     url=item.get('url', ''),
                     source=item.get('siteName') or self._extract_domain(item.get('url', '')),
-                    published_date=item.get('datePublished'),  # UTC+8格式，无需转换
+                    published_date=item.get('datePublished'),  # UTC+8 format, no conversion needed
                 ))
-            
-            logger.info(f"[Bocha] 成功解析 {len(results)} 条结果")
-            
+
+            logger.info(f"[Bocha] Successfully parsed {len(results)} results")
+
             return SearchResponse(
                 query=query,
                 results=results,
                 provider=self.name,
                 success=True,
             )
-            
+
         except requests.exceptions.Timeout:
-            error_msg = "请求超时"
+            error_msg = "Request timeout"
             logger.error(f"[Bocha] {error_msg}")
             return SearchResponse(
                 query=query,
@@ -665,7 +665,7 @@ class BochaSearchProvider(BaseSearchProvider):
                 error_message=error_msg
             )
         except requests.exceptions.RequestException as e:
-            error_msg = f"网络请求失败: {str(e)}"
+            error_msg = f"Network request failed: {str(e)}"
             logger.error(f"[Bocha] {error_msg}")
             return SearchResponse(
                 query=query,
@@ -675,7 +675,7 @@ class BochaSearchProvider(BaseSearchProvider):
                 error_message=error_msg
             )
         except Exception as e:
-            error_msg = f"未知错误: {str(e)}"
+            error_msg = f"Unknown error: {str(e)}"
             logger.error(f"[Bocha] {error_msg}")
             return SearchResponse(
                 query=query,
@@ -684,30 +684,30 @@ class BochaSearchProvider(BaseSearchProvider):
                 success=False,
                 error_message=error_msg
             )
-    
+
     @staticmethod
     def _extract_domain(url: str) -> str:
-        """从 URL 提取域名作为来源"""
+        """Extract domain from URL as source"""
         try:
             from urllib.parse import urlparse
             parsed = urlparse(url)
             domain = parsed.netloc.replace('www.', '')
-            return domain or '未知来源'
+            return domain or 'Unknown Source'
         except Exception:
-            return '未知来源'
+            return 'Unknown Source'
 
 
 class BraveSearchProvider(BaseSearchProvider):
     """
-    Brave Search 搜索引擎
+    Brave Search Engine
 
-    特点：
-    - 隐私优先的独立搜索引擎
-    - 索引超过300亿页面
-    - 免费层可用
-    - 支持时间范围过滤
+    Features:
+    - Privacy-first independent search engine
+    - Index covers 30+ billion pages
+    - Free tier available
+    - Supports time range filtering
 
-    文档：https://brave.com/search/api/
+    Docs: https://brave.com/search/api/
     """
 
     API_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
@@ -716,17 +716,17 @@ class BraveSearchProvider(BaseSearchProvider):
         super().__init__(api_keys, "Brave")
 
     def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
-        """执行 Brave 搜索"""
+        """Execute Brave search"""
         try:
-            # 请求头
+            # Request headers
             headers = {
                 'X-Subscription-Token': api_key,
                 'Accept': 'application/json'
             }
 
-            # 确定时间范围（freshness 参数）
+            # Determine time range (freshness parameter)
             if days <= 1:
-                freshness = "pd"  # Past day (24小时)
+                freshness = "pd"  # Past day (24 hours)
             elif days <= 7:
                 freshness = "pw"  # Past week
             elif days <= 30:
@@ -734,17 +734,17 @@ class BraveSearchProvider(BaseSearchProvider):
             else:
                 freshness = "py"  # Past year
 
-            # 请求参数
+            # Request parameters
             params = {
                 "q": query,
-                "count": min(max_results, 20),  # Brave 最大支持20条
+                "count": min(max_results, 20),  # Brave supports max 20 results
                 "freshness": freshness,
-                "search_lang": "en",  # 英文内容（US股票优先）
-                "country": "US",  # 美国区域偏好
+                "search_lang": "en",  # English content (US stocks priority)
+                "country": "US",  # US region preference
                 "safesearch": "moderate"
             }
 
-            # 执行搜索（GET 请求）
+            # Execute search (GET request)
             response = requests.get(
                 self.API_ENDPOINT,
                 headers=headers,
@@ -752,10 +752,10 @@ class BraveSearchProvider(BaseSearchProvider):
                 timeout=10
             )
 
-            # 检查HTTP状态码
+            # Check HTTP status code
             if response.status_code != 200:
                 error_msg = self._parse_error(response)
-                logger.warning(f"[Brave] 搜索失败: {error_msg}")
+                logger.warning(f"[Brave] Search failed: {error_msg}")
                 return SearchResponse(
                     query=query,
                     results=[],
@@ -764,11 +764,11 @@ class BraveSearchProvider(BaseSearchProvider):
                     error_message=error_msg
                 )
 
-            # 解析响应
+            # Parse response
             try:
                 data = response.json()
             except ValueError as e:
-                error_msg = f"响应JSON解析失败: {str(e)}"
+                error_msg = f"Response JSON parse failed: {str(e)}"
                 logger.error(f"[Brave] {error_msg}")
                 return SearchResponse(
                     query=query,
@@ -778,35 +778,35 @@ class BraveSearchProvider(BaseSearchProvider):
                     error_message=error_msg
                 )
 
-            logger.info(f"[Brave] 搜索完成，query='{query}'")
-            logger.debug(f"[Brave] 原始响应: {data}")
+            logger.info(f"[Brave] Search complete, query='{query}'")
+            logger.debug(f"[Brave] Raw response: {data}")
 
-            # 解析搜索结果
+            # Parse search results
             results = []
             web_data = data.get('web', {})
             web_results = web_data.get('results', [])
 
             for item in web_results[:max_results]:
-                # 解析发布日期（ISO 8601 格式）
+                # Parse published date (ISO 8601 format)
                 published_date = None
                 age = item.get('age') or item.get('page_age')
                 if age:
                     try:
-                        # 转换 ISO 格式为简单日期字符串
+                        # Convert ISO format to simple date string
                         dt = datetime.fromisoformat(age.replace('Z', '+00:00'))
                         published_date = dt.strftime('%Y-%m-%d')
                     except (ValueError, AttributeError):
-                        published_date = age  # 解析失败时使用原始值
+                        published_date = age  # Use raw value if parse fails
 
                 results.append(SearchResult(
                     title=item.get('title', ''),
-                    snippet=item.get('description', '')[:500],  # 截取到500字符
+                    snippet=item.get('description', '')[:500],  # Truncate to 500 chars
                     url=item.get('url', ''),
                     source=self._extract_domain(item.get('url', '')),
                     published_date=published_date
                 ))
 
-            logger.info(f"[Brave] 成功解析 {len(results)} 条结果")
+            logger.info(f"[Brave] Successfully parsed {len(results)} results")
 
             return SearchResponse(
                 query=query,
@@ -816,7 +816,7 @@ class BraveSearchProvider(BaseSearchProvider):
             )
 
         except requests.exceptions.Timeout:
-            error_msg = "请求超时"
+            error_msg = "Request timeout"
             logger.error(f"[Brave] {error_msg}")
             return SearchResponse(
                 query=query,
@@ -826,7 +826,7 @@ class BraveSearchProvider(BaseSearchProvider):
                 error_message=error_msg
             )
         except requests.exceptions.RequestException as e:
-            error_msg = f"网络请求失败: {str(e)}"
+            error_msg = f"Network request failed: {str(e)}"
             logger.error(f"[Brave] {error_msg}")
             return SearchResponse(
                 query=query,
@@ -836,7 +836,7 @@ class BraveSearchProvider(BaseSearchProvider):
                 error_message=error_msg
             )
         except Exception as e:
-            error_msg = f"未知错误: {str(e)}"
+            error_msg = f"Unknown error: {str(e)}"
             logger.error(f"[Brave] {error_msg}")
             return SearchResponse(
                 query=query,
@@ -847,11 +847,11 @@ class BraveSearchProvider(BaseSearchProvider):
             )
 
     def _parse_error(self, response) -> str:
-        """解析错误响应"""
+        """Parse error response"""
         try:
             if response.headers.get('content-type', '').startswith('application/json'):
                 error_data = response.json()
-                # Brave API 返回的错误格式
+                # Brave API error format
                 if 'message' in error_data:
                     return error_data['message']
                 if 'error' in error_data:
@@ -863,29 +863,29 @@ class BraveSearchProvider(BaseSearchProvider):
 
     @staticmethod
     def _extract_domain(url: str) -> str:
-        """从 URL 提取域名作为来源"""
+        """Extract domain from URL as source"""
         try:
             from urllib.parse import urlparse
             parsed = urlparse(url)
             domain = parsed.netloc.replace('www.', '')
-            return domain or '未知来源'
+            return domain or 'Unknown Source'
         except Exception:
-            return '未知来源'
+            return 'Unknown Source'
 
 
 class SearchService:
     """
-    搜索服务
-    
-    功能：
-    1. 管理多个搜索引擎
-    2. 自动故障转移
-    3. 结果聚合和格式化
-    4. 数据源失败时的增强搜索（股价、走势等）
-    5. 港股/美股自动使用英文搜索关键词
+    Search Service
+
+    Features:
+    1. Manage multiple search engines
+    2. Automatic failover
+    3. Result aggregation and formatting
+    4. Enhanced search when data sources fail (price, trends, etc.)
+    5. HK/US stocks automatically use English search keywords
     """
-    
-    # 增强搜索关键词模板（A股 中文）
+
+    # Enhanced search keyword templates (A-share, Chinese)
     ENHANCED_SEARCH_KEYWORDS = [
         "{name} 股票 今日 股价",
         "{name} {code} 最新 行情 走势",
@@ -894,7 +894,7 @@ class SearchService:
         "{name} {code} 涨跌 成交量",
     ]
 
-    # 增强搜索关键词模板（港股/美股 英文）
+    # Enhanced search keyword templates (HK/US stocks, English)
     ENHANCED_SEARCH_KEYWORDS_EN = [
         "{name} stock price today",
         "{name} {code} latest quote trend",
@@ -902,7 +902,7 @@ class SearchService:
         "{name} technical analysis",
         "{name} {code} performance volume",
     ]
-    
+
     def __init__(
         self,
         bocha_keys: Optional[List[str]] = None,
@@ -912,56 +912,56 @@ class SearchService:
         news_max_age_days: int = 3,
     ):
         """
-        初始化搜索服务
+        Initialize search service.
 
         Args:
-            bocha_keys: 博查搜索 API Key 列表
-            tavily_keys: Tavily API Key 列表
-            brave_keys: Brave Search API Key 列表
-            serpapi_keys: SerpAPI Key 列表
-            news_max_age_days: 新闻最大时效（天）
+            bocha_keys: Bocha Search API key list
+            tavily_keys: Tavily API key list
+            brave_keys: Brave Search API key list
+            serpapi_keys: SerpAPI key list
+            news_max_age_days: Maximum news age (days)
         """
         self._providers: List[BaseSearchProvider] = []
         self.news_max_age_days = max(1, news_max_age_days)
 
-        # 初始化搜索引擎（按优先级排序）
-        # 1. Bocha 优先（中文搜索优化，AI摘要）
+        # Initialize search engines (sorted by priority)
+        # 1. Bocha first (Chinese search optimization, AI summaries)
         if bocha_keys:
             self._providers.append(BochaSearchProvider(bocha_keys))
-            logger.info(f"已配置 Bocha 搜索，共 {len(bocha_keys)} 个 API Key")
+            logger.info(f"Bocha search configured with {len(bocha_keys)} API key(s)")
 
-        # 2. Tavily（免费额度更多，每月 1000 次）
+        # 2. Tavily (more free quota, 1000/month)
         if tavily_keys:
             self._providers.append(TavilySearchProvider(tavily_keys))
-            logger.info(f"已配置 Tavily 搜索，共 {len(tavily_keys)} 个 API Key")
+            logger.info(f"Tavily search configured with {len(tavily_keys)} API key(s)")
 
-        # 3. Brave Search（隐私优先，全球覆盖）
+        # 3. Brave Search (privacy-first, global coverage)
         if brave_keys:
             self._providers.append(BraveSearchProvider(brave_keys))
-            logger.info(f"已配置 Brave 搜索，共 {len(brave_keys)} 个 API Key")
+            logger.info(f"Brave search configured with {len(brave_keys)} API key(s)")
 
-        # 4. SerpAPI 作为备选（每月 100 次）
+        # 4. SerpAPI as fallback (100/month)
         if serpapi_keys:
             self._providers.append(SerpAPISearchProvider(serpapi_keys))
-            logger.info(f"已配置 SerpAPI 搜索，共 {len(serpapi_keys)} 个 API Key")
-        
+            logger.info(f"SerpAPI search configured with {len(serpapi_keys)} API key(s)")
+
         if not self._providers:
-            logger.warning("未配置任何搜索引擎 API Key，新闻搜索功能将不可用")
+            logger.warning("No search engine API keys configured, news search will be unavailable")
 
         # In-memory search result cache: {cache_key: (timestamp, SearchResponse)}
         self._cache: Dict[str, Tuple[float, 'SearchResponse']] = {}
         # Default cache TTL in seconds (10 minutes)
         self._cache_ttl: int = 600
-    
+
     @staticmethod
     def _is_foreign_stock(stock_code: str) -> bool:
-        """判断是否为港股或美股"""
+        """Check if the stock is HK or US stock"""
         import re
         code = stock_code.strip()
-        # 美股：1-5个大写字母，可能包含点（如 BRK.B）
+        # US stock: 1-5 uppercase letters, may contain dot (e.g. BRK.B)
         if re.match(r'^[A-Za-z]{1,5}(\.[A-Za-z])?$', code):
             return True
-        # 港股：带 hk 前缀或 5位纯数字
+        # HK stock: with hk prefix or 5-digit number
         lower = code.lower()
         if lower.startswith('hk'):
             return True
@@ -996,7 +996,7 @@ class SearchService:
 
     @property
     def is_available(self) -> bool:
-        """检查是否有可用的搜索引擎"""
+        """Check if any search engine is available"""
         return any(p.is_available for p in self._providers)
 
     def _cache_key(self, query: str, max_results: int, days: int) -> str:
@@ -1032,7 +1032,7 @@ class SearchService:
                 for k in oldest:
                     del self._cache[k]
         self._cache[key] = (time.time(), response)
-    
+
     def search_stock_news(
         self,
         stock_code: str,
@@ -1041,76 +1041,76 @@ class SearchService:
         focus_keywords: Optional[List[str]] = None
     ) -> SearchResponse:
         """
-        搜索股票相关新闻
-        
+        Search stock-related news.
+
         Args:
-            stock_code: 股票代码
-            stock_name: 股票名称
-            max_results: 最大返回结果数
-            focus_keywords: 重点关注的关键词列表
-            
+            stock_code: Stock code
+            stock_name: Stock name
+            max_results: Maximum number of results to return
+            focus_keywords: List of focus keywords
+
         Returns:
-            SearchResponse 对象
+            SearchResponse object
         """
-        # 智能确定搜索时间范围
-        # 策略：
-        # 1. 周二至周五：搜索近1天（24小时）
-        # 2. 周六、周日：搜索近2-3天（覆盖周末）
-        # 3. 周一：搜索近3天（覆盖周末）
-        # 4. 用 NEWS_MAX_AGE_DAYS 限制上限
+        # Smart time range determination
+        # Strategy:
+        # 1. Tue-Fri: search past 1 day (24 hours)
+        # 2. Sat, Sun: search past 2-3 days (cover weekend)
+        # 3. Monday: search past 3 days (cover weekend)
+        # 4. Cap by NEWS_MAX_AGE_DAYS
         today_weekday = datetime.now().weekday()
-        if today_weekday == 0:  # 周一
+        if today_weekday == 0:  # Monday
             weekday_days = 3
-        elif today_weekday >= 5:  # 周六(5)、周日(6)
+        elif today_weekday >= 5:  # Sat(5), Sun(6)
             weekday_days = 2
-        else:  # 周二(1) - 周五(4)
+        else:  # Tue(1) - Fri(4)
             weekday_days = 1
         search_days = min(weekday_days, self.news_max_age_days)
 
-        # 构建搜索查询（优化搜索效果）
+        # Build search query (optimized for search effectiveness)
         is_foreign = self._is_foreign_stock(stock_code)
         if focus_keywords:
-            # 如果提供了关键词，直接使用关键词作为查询
+            # If keywords provided, use them directly as the query
             query = " ".join(focus_keywords)
         elif is_foreign:
-            # 港股/美股使用英文搜索关键词
+            # HK/US stocks use English search keywords
             query = f"{stock_name} {stock_code} stock latest news"
         else:
-            # 默认主查询：股票名称 + 核心关键词
+            # Default main query: stock name + core keywords
             query = f"{stock_name} {stock_code} 股票 最新消息"
 
-        logger.info(f"搜索股票新闻: {stock_name}({stock_code}), query='{query}', 时间范围: 近{search_days}天")
+        logger.info(f"Searching stock news: {stock_name}({stock_code}), query='{query}', time range: past {search_days} day(s)")
 
         # Check cache first
         cache_key = self._cache_key(query, max_results, search_days)
         cached = self._get_cached(cache_key)
         if cached is not None:
-            logger.info(f"使用缓存搜索结果: {stock_name}({stock_code})")
+            logger.info(f"Using cached search results: {stock_name}({stock_code})")
             return cached
 
-        # 依次尝试各个搜索引擎
+        # Try each search engine in order
         for provider in self._providers:
             if not provider.is_available:
                 continue
-            
+
             response = provider.search(query, max_results, days=search_days)
-            
+
             if response.success and response.results:
-                logger.info(f"使用 {provider.name} 搜索成功")
+                logger.info(f"Search succeeded with {provider.name}")
                 self._put_cache(cache_key, response)
                 return response
             else:
-                logger.warning(f"{provider.name} 搜索失败: {response.error_message}，尝试下一个引擎")
-        
-        # 所有引擎都失败
+                logger.warning(f"{provider.name} search failed: {response.error_message}, trying next engine")
+
+        # All engines failed
         return SearchResponse(
             query=query,
             results=[],
             provider="None",
             success=False,
-            error_message="所有搜索引擎都不可用或搜索失败"
+            error_message="All search engines are unavailable or search failed"
         )
-    
+
     def search_stock_events(
         self,
         stock_code: str,
@@ -1118,48 +1118,48 @@ class SearchService:
         event_types: Optional[List[str]] = None
     ) -> SearchResponse:
         """
-        搜索股票特定事件（年报预告、减持等）
-        
-        专门针对交易决策相关的重要事件进行搜索
-        
+        Search for specific stock events (earnings previews, insider selling, etc.)
+
+        Specifically searches for important events related to trading decisions.
+
         Args:
-            stock_code: 股票代码
-            stock_name: 股票名称
-            event_types: 事件类型列表
-            
+            stock_code: Stock code
+            stock_name: Stock name
+            event_types: List of event types
+
         Returns:
-            SearchResponse 对象
+            SearchResponse object
         """
         if event_types is None:
             if self._is_foreign_stock(stock_code):
                 event_types = ["earnings report", "insider selling", "quarterly results"]
             else:
                 event_types = ["年报预告", "减持公告", "业绩快报"]
-        
-        # 构建针对性查询
+
+        # Build targeted query
         event_query = " OR ".join(event_types)
         query = f"{stock_name} ({event_query})"
-        
-        logger.info(f"搜索股票事件: {stock_name}({stock_code}) - {event_types}")
-        
-        # 依次尝试各个搜索引擎
+
+        logger.info(f"Searching stock events: {stock_name}({stock_code}) - {event_types}")
+
+        # Try each search engine in order
         for provider in self._providers:
             if not provider.is_available:
                 continue
-            
+
             response = provider.search(query, max_results=5)
-            
+
             if response.success:
                 return response
-        
+
         return SearchResponse(
             query=query,
             results=[],
             provider="None",
             success=False,
-            error_message="事件搜索失败"
+            error_message="Event search failed"
         )
-    
+
     def search_comprehensive_intel(
         self,
         stock_code: str,
@@ -1167,20 +1167,20 @@ class SearchService:
         max_searches: int = 3
     ) -> Dict[str, SearchResponse]:
         """
-        多维度情报搜索（同时使用多个引擎、多个维度）
-        
-        搜索维度：
-        1. 最新消息 - 近期新闻动态
-        2. 风险排查 - 减持、处罚、利空
-        3. 业绩预期 - 年报预告、业绩快报
-        
+        Multi-dimensional intelligence search (multiple engines, multiple dimensions).
+
+        Search dimensions:
+        1. Latest news - Recent news developments
+        2. Risk check - Insider selling, penalties, negative factors
+        3. Earnings outlook - Earnings previews, financial reports
+
         Args:
-            stock_code: 股票代码
-            stock_name: 股票名称
-            max_searches: 最大搜索次数
-            
+            stock_code: Stock code
+            stock_name: Stock name
+            max_searches: Maximum number of searches
+
         Returns:
-            {维度名称: SearchResponse} 字典
+            {dimension_name: SearchResponse} dictionary
         """
         results = {}
         search_count = 0
@@ -1190,116 +1190,116 @@ class SearchService:
 
         if is_foreign:
             search_dimensions = [
-                {'name': 'latest_news', 'query': f"{stock_name} {stock_code} latest news events", 'desc': '最新消息'},
-                {'name': 'market_analysis', 'query': f"{stock_name} analyst rating target price report", 'desc': '机构分析'},
+                {'name': 'latest_news', 'query': f"{stock_name} {stock_code} latest news events", 'desc': 'Latest News'},
+                {'name': 'market_analysis', 'query': f"{stock_name} analyst rating target price report", 'desc': 'Analyst Reports'},
                 {'name': 'risk_check', 'query': (
                     f"{stock_name} {stock_code} index performance outlook tracking error"
                     if is_index_etf else f"{stock_name} risk insider selling lawsuit litigation"
-                ), 'desc': '风险排查'},
+                ), 'desc': 'Risk Check'},
                 {'name': 'earnings', 'query': (
                     f"{stock_name} {stock_code} index performance composition outlook"
                     if is_index_etf else f"{stock_name} earnings revenue profit growth forecast"
-                ), 'desc': '业绩预期'},
+                ), 'desc': 'Earnings Outlook'},
                 {'name': 'industry', 'query': (
                     f"{stock_name} {stock_code} index sector allocation holdings"
                     if is_index_etf else f"{stock_name} industry competitors market share outlook"
-                ), 'desc': '行业分析'},
+                ), 'desc': 'Industry Analysis'},
             ]
         else:
             search_dimensions = [
-                {'name': 'latest_news', 'query': f"{stock_name} {stock_code} 最新 新闻 重大 事件", 'desc': '最新消息'},
-                {'name': 'market_analysis', 'query': f"{stock_name} 研报 目标价 评级 深度分析", 'desc': '机构分析'},
+                {'name': 'latest_news', 'query': f"{stock_name} {stock_code} 最新 新闻 重大 事件", 'desc': 'Latest News'},
+                {'name': 'market_analysis', 'query': f"{stock_name} 研报 目标价 评级 深度分析", 'desc': 'Analyst Reports'},
                 {'name': 'risk_check', 'query': (
                     f"{stock_name} 指数走势 跟踪误差 净值 表现"
                     if is_index_etf else f"{stock_name} 减持 处罚 违规 诉讼 利空 风险"
-                ), 'desc': '风险排查'},
+                ), 'desc': 'Risk Check'},
                 {'name': 'earnings', 'query': (
                     f"{stock_name} 指数成分 净值 跟踪表现"
                     if is_index_etf else f"{stock_name} 业绩预告 财报 营收 净利润 同比增长"
-                ), 'desc': '业绩预期'},
+                ), 'desc': 'Earnings Outlook'},
                 {'name': 'industry', 'query': (
                     f"{stock_name} 指数成分股 行业配置 权重"
                     if is_index_etf else f"{stock_name} 所在行业 竞争对手 市场份额 行业前景"
-                ), 'desc': '行业分析'},
+                ), 'desc': 'Industry Analysis'},
             ]
-        
-        logger.info(f"开始多维度情报搜索: {stock_name}({stock_code})")
-        
-        # 轮流使用不同的搜索引擎
+
+        logger.info(f"Starting multi-dimensional intel search: {stock_name}({stock_code})")
+
+        # Rotate between different search engines
         provider_index = 0
-        
+
         for dim in search_dimensions:
             if search_count >= max_searches:
                 break
-            
-            # 选择搜索引擎（轮流使用）
+
+            # Select search engine (round-robin)
             available_providers = [p for p in self._providers if p.is_available]
             if not available_providers:
                 break
-            
+
             provider = available_providers[provider_index % len(available_providers)]
             provider_index += 1
-            
-            logger.info(f"[情报搜索] {dim['desc']}: 使用 {provider.name}")
-            
+
+            logger.info(f"[Intel Search] {dim['desc']}: using {provider.name}")
+
             response = provider.search(dim['query'], max_results=3, days=self.news_max_age_days)
             results[dim['name']] = response
             search_count += 1
-            
+
             if response.success:
-                logger.info(f"[情报搜索] {dim['desc']}: 获取 {len(response.results)} 条结果")
+                logger.info(f"[Intel Search] {dim['desc']}: got {len(response.results)} results")
             else:
-                logger.warning(f"[情报搜索] {dim['desc']}: 搜索失败 - {response.error_message}")
-            
-            # 短暂延迟避免请求过快
+                logger.warning(f"[Intel Search] {dim['desc']}: search failed - {response.error_message}")
+
+            # Brief delay to avoid rapid requests
             time.sleep(0.5)
-        
+
         return results
-    
+
     def format_intel_report(self, intel_results: Dict[str, SearchResponse], stock_name: str) -> str:
         """
-        格式化情报搜索结果为报告
-        
+        Format intelligence search results into a report.
+
         Args:
-            intel_results: 多维度搜索结果
-            stock_name: 股票名称
-            
+            intel_results: Multi-dimensional search results
+            stock_name: Stock name
+
         Returns:
-            格式化的情报报告文本
+            Formatted intelligence report text
         """
-        lines = [f"【{stock_name} 情报搜索结果】"]
-        
-        # 维度展示顺序
+        lines = [f"[{stock_name} Intelligence Search Results]"]
+
+        # Dimension display order
         display_order = ['latest_news', 'market_analysis', 'risk_check', 'earnings', 'industry']
-        
+
         for dim_name in display_order:
             if dim_name not in intel_results:
                 continue
-                
+
             resp = intel_results[dim_name]
-            
-            # 获取维度描述
+
+            # Get dimension description
             dim_desc = dim_name
-            if dim_name == 'latest_news': dim_desc = '📰 最新消息'
-            elif dim_name == 'market_analysis': dim_desc = '📈 机构分析'
-            elif dim_name == 'risk_check': dim_desc = '⚠️ 风险排查'
-            elif dim_name == 'earnings': dim_desc = '📊 业绩预期'
-            elif dim_name == 'industry': dim_desc = '🏭 行业分析'
-            
-            lines.append(f"\n{dim_desc} (来源: {resp.provider}):")
+            if dim_name == 'latest_news': dim_desc = 'Latest News'
+            elif dim_name == 'market_analysis': dim_desc = 'Analyst Reports'
+            elif dim_name == 'risk_check': dim_desc = 'Risk Check'
+            elif dim_name == 'earnings': dim_desc = 'Earnings Outlook'
+            elif dim_name == 'industry': dim_desc = 'Industry Analysis'
+
+            lines.append(f"\n{dim_desc} (Source: {resp.provider}):")
             if resp.success and resp.results:
-                # 增加显示条数
+                # Show more results
                 for i, r in enumerate(resp.results[:4], 1):
                     date_str = f" [{r.published_date}]" if r.published_date else ""
                     lines.append(f"  {i}. {r.title}{date_str}")
-                    # 如果摘要太短，可能信息量不足
+                    # If snippet is too short, may lack information
                     snippet = r.snippet[:150] if len(r.snippet) > 20 else r.snippet
                     lines.append(f"     {snippet}...")
             else:
-                lines.append("  未找到相关信息")
-        
+                lines.append("  No relevant information found")
+
         return "\n".join(lines)
-    
+
     def batch_search(
         self,
         stocks: List[Dict[str, str]],
@@ -1308,27 +1308,27 @@ class SearchService:
     ) -> Dict[str, SearchResponse]:
         """
         Batch search news for multiple stocks.
-        
+
         Args:
             stocks: List of stocks
             max_results_per_stock: Max results per stock
             delay_between: Delay between searches (seconds)
-            
+
         Returns:
             Dict of results
         """
         results = {}
-        
+
         for i, stock in enumerate(stocks):
             if i > 0:
                 time.sleep(delay_between)
-            
+
             code = stock.get('code', '')
             name = stock.get('name', '')
-            
+
             response = self.search_stock_news(code, name, max_results_per_stock)
             results[code] = response
-        
+
         return results
 
     def search_stock_price_fallback(
@@ -1340,101 +1340,101 @@ class SearchService:
     ) -> SearchResponse:
         """
         Enhance search when data sources fail.
-        
+
         When all data sources (efinance, akshare, tushare, baostock, etc.) fail to get
         stock data, use search engines to find stock trends and price info as supplemental data for AI analysis.
-        
+
         Strategy:
         1. Search using multiple keyword templates
         2. Try all available search engines for each keyword
         3. Aggregate and deduplicate results
-        
+
         Args:
             stock_code: Stock Code
             stock_name: Stock Name
             max_attempts: Max search attempts (using different keywords)
             max_results: Max results to return
-            
+
         Returns:
             SearchResponse object with aggregated results
         """
 
         if not self.is_available:
             return SearchResponse(
-                query=f"{stock_name} 股价走势",
+                query=f"{stock_name} stock price trend",
                 results=[],
                 provider="None",
                 success=False,
-                error_message="未配置搜索引擎 API Key"
+                error_message="No search engine API keys configured"
             )
-        
-        logger.info(f"[增强搜索] 数据源失败，启动增强搜索: {stock_name}({stock_code})")
-        
+
+        logger.info(f"[Enhanced Search] Data source failed, starting enhanced search: {stock_name}({stock_code})")
+
         all_results = []
         seen_urls = set()
         successful_providers = []
-        
-        # 使用多个关键词模板搜索
+
+        # Search using multiple keyword templates
         is_foreign = self._is_foreign_stock(stock_code)
         keywords = self.ENHANCED_SEARCH_KEYWORDS_EN if is_foreign else self.ENHANCED_SEARCH_KEYWORDS
         for i, keyword_template in enumerate(keywords[:max_attempts]):
             query = keyword_template.format(name=stock_name, code=stock_code)
-            
-            logger.info(f"[增强搜索] 第 {i+1}/{max_attempts} 次搜索: {query}")
-            
-            # 依次尝试各个搜索引擎
+
+            logger.info(f"[Enhanced Search] Attempt {i+1}/{max_attempts}: {query}")
+
+            # Try each search engine in order
             for provider in self._providers:
                 if not provider.is_available:
                     continue
-                
+
                 try:
                     response = provider.search(query, max_results=3)
-                    
+
                     if response.success and response.results:
-                        # 去重并添加结果
+                        # Deduplicate and add results
                         for result in response.results:
                             if result.url not in seen_urls:
                                 seen_urls.add(result.url)
                                 all_results.append(result)
-                                
+
                         if provider.name not in successful_providers:
                             successful_providers.append(provider.name)
-                        
-                        logger.info(f"[增强搜索] {provider.name} 返回 {len(response.results)} 条结果")
-                        break  # 成功后跳到下一个关键词
+
+                        logger.info(f"[Enhanced Search] {provider.name} returned {len(response.results)} results")
+                        break  # Move to next keyword after success
                     else:
-                        logger.debug(f"[增强搜索] {provider.name} 无结果或失败")
-                        
+                        logger.debug(f"[Enhanced Search] {provider.name} no results or failed")
+
                 except Exception as e:
-                    logger.warning(f"[增强搜索] {provider.name} 搜索异常: {e}")
+                    logger.warning(f"[Enhanced Search] {provider.name} search error: {e}")
                     continue
-            
-            # 短暂延迟避免请求过快
+
+            # Brief delay to avoid rapid requests
             if i < max_attempts - 1:
                 time.sleep(0.5)
-        
-        # 汇总结果
+
+        # Aggregate results
         if all_results:
-            # 截取前 max_results 条
+            # Take top max_results
             final_results = all_results[:max_results]
             provider_str = ", ".join(successful_providers) if successful_providers else "None"
-            
-            logger.info(f"[增强搜索] 完成，共获取 {len(final_results)} 条结果（来源: {provider_str}）")
-            
+
+            logger.info(f"[Enhanced Search] Complete, got {len(final_results)} results (sources: {provider_str})")
+
             return SearchResponse(
-                query=f"{stock_name}({stock_code}) 股价走势",
+                query=f"{stock_name}({stock_code}) stock price trend",
                 results=final_results,
                 provider=provider_str,
                 success=True,
             )
         else:
-            logger.warning(f"[增强搜索] 所有搜索均未返回结果")
+            logger.warning(f"[Enhanced Search] All searches returned no results")
             return SearchResponse(
-                query=f"{stock_name}({stock_code}) 股价走势",
+                query=f"{stock_name}({stock_code}) stock price trend",
                 results=[],
                 provider="None",
                 success=False,
-                error_message="增强搜索未找到相关信息"
+                error_message="Enhanced search found no relevant information"
             )
 
     def search_stock_with_enhanced_fallback(
@@ -1446,30 +1446,30 @@ class SearchService:
         max_results: int = 5
     ) -> Dict[str, SearchResponse]:
         """
-        综合搜索接口（支持新闻和股价信息）
-        
-        当 include_price=True 时，会同时搜索新闻和股价信息。
-        主要用于数据源完全失败时的兜底方案。
-        
+        Comprehensive search interface (supports news and price info).
+
+        When include_price=True, searches for both news and price info.
+        Primarily used as a fallback when data sources completely fail.
+
         Args:
-            stock_code: 股票代码
-            stock_name: 股票名称
-            include_news: 是否搜索新闻
-            include_price: 是否搜索股价/走势信息
-            max_results: 每类搜索的最大结果数
-            
+            stock_code: Stock code
+            stock_name: Stock name
+            include_news: Whether to search for news
+            include_price: Whether to search for price/trend info
+            max_results: Max results per search type
+
         Returns:
-            {'news': SearchResponse, 'price': SearchResponse} 字典
+            {'news': SearchResponse, 'price': SearchResponse} dictionary
         """
         results = {}
-        
+
         if include_news:
             results['news'] = self.search_stock_news(
-                stock_code, 
-                stock_name, 
+                stock_code,
+                stock_name,
                 max_results=max_results
             )
-        
+
         if include_price:
             results['price'] = self.search_stock_price_fallback(
                 stock_code,
@@ -1477,49 +1477,49 @@ class SearchService:
                 max_attempts=3,
                 max_results=max_results
             )
-        
+
         return results
 
     def format_price_search_context(self, response: SearchResponse) -> str:
         """
-        将股价搜索结果格式化为 AI 分析上下文
-        
+        Format price search results as AI analysis context.
+
         Args:
-            response: 搜索响应对象
-            
+            response: Search response object
+
         Returns:
-            格式化的文本，可直接用于 AI 分析
+            Formatted text for direct use in AI analysis
         """
         if not response.success or not response.results:
-            return "【股价走势搜索】未找到相关信息，请以其他渠道数据为准。"
-        
+            return "[Stock Price Trend Search] No relevant information found, please use other data channels."
+
         lines = [
-            f"【股价走势搜索结果】（来源: {response.provider}）",
-            "⚠️ 注意：以下信息来自网络搜索，仅供参考，可能存在延迟或不准确。",
+            f"[Stock Price Trend Search Results] (Source: {response.provider})",
+            "Warning: The following information is from web search, for reference only, may be delayed or inaccurate.",
             ""
         ]
-        
+
         for i, result in enumerate(response.results, 1):
             date_str = f" [{result.published_date}]" if result.published_date else ""
-            lines.append(f"{i}. 【{result.source}】{result.title}{date_str}")
+            lines.append(f"{i}. [{result.source}] {result.title}{date_str}")
             lines.append(f"   {result.snippet[:200]}...")
             lines.append("")
-        
+
         return "\n".join(lines)
 
 
-# === 便捷函数 ===
+# === Convenience functions ===
 _search_service: Optional[SearchService] = None
 
 
 def get_search_service() -> SearchService:
-    """获取搜索服务单例"""
+    """Get search service singleton"""
     global _search_service
-    
+
     if _search_service is None:
         from src.config import get_config
         config = get_config()
-        
+
         _search_service = SearchService(
             bocha_keys=config.bocha_api_keys,
             tavily_keys=config.tavily_api_keys,
@@ -1527,33 +1527,33 @@ def get_search_service() -> SearchService:
             serpapi_keys=config.serpapi_keys,
             news_max_age_days=config.news_max_age_days,
         )
-    
+
     return _search_service
 
 
 def reset_search_service() -> None:
-    """重置搜索服务（用于测试）"""
+    """Reset search service (for testing)"""
     global _search_service
     _search_service = None
 
 
 if __name__ == "__main__":
-    # 测试搜索服务
+    # Test search service
     logging.basicConfig(
         level=logging.DEBUG,
         format='%(asctime)s | %(levelname)-8s | %(name)-20s | %(message)s'
     )
-    
-    # 手动测试（需要配置 API Key）
+
+    # Manual test (requires API key configuration)
     service = get_search_service()
-    
+
     if service.is_available:
-        print("=== 测试股票新闻搜索 ===")
+        print("=== Test Stock News Search ===")
         response = service.search_stock_news("300389", "艾比森")
-        print(f"搜索状态: {'成功' if response.success else '失败'}")
-        print(f"搜索引擎: {response.provider}")
-        print(f"结果数量: {len(response.results)}")
-        print(f"耗时: {response.search_time:.2f}s")
+        print(f"Search status: {'Success' if response.success else 'Failed'}")
+        print(f"Search engine: {response.provider}")
+        print(f"Result count: {len(response.results)}")
+        print(f"Duration: {response.search_time:.2f}s")
         print("\n" + response.to_context())
     else:
-        print("未配置搜索引擎 API Key，跳过测试")
+        print("No search engine API keys configured, skipping test")

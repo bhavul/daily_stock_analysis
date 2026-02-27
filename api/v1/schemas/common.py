@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-通用响应模型
+Common Response Models
 ===================================
 
-职责：
-1. 定义通用的响应模型（HealthResponse, ErrorResponse 等）
-2. 提供统一的响应格式
+Responsibilities:
+1. Define common response models (HealthResponse, ErrorResponse, etc.)
+2. Provide a unified response format
 """
 
 from typing import Optional, Any
@@ -15,11 +15,11 @@ from pydantic import BaseModel, Field
 
 
 class RootResponse(BaseModel):
-    """API 根路由响应"""
-    
-    message: str = Field(..., description="API 运行状态消息", example="Daily Stock Analysis API is running")
-    version: Optional[str] = Field(None, description="API 版本", example="1.0.0")
-    
+    """API root route response"""
+
+    message: str = Field(..., description="API running status message", example="Daily Stock Analysis API is running")
+    version: Optional[str] = Field(None, description="API version", example="1.0.0")
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -30,11 +30,11 @@ class RootResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    """健康检查响应"""
-    
-    status: str = Field(..., description="服务状态", example="ok")
-    timestamp: Optional[str] = Field(None, description="时间戳")
-    
+    """Health check response"""
+
+    status: str = Field(..., description="Service status", example="ok")
+    timestamp: Optional[str] = Field(None, description="Timestamp")
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -45,34 +45,34 @@ class HealthResponse(BaseModel):
 
 
 class ErrorResponse(BaseModel):
-    """错误响应"""
-    
-    error: str = Field(..., description="错误类型", example="validation_error")
-    message: str = Field(..., description="错误详情", example="请求参数错误")
-    detail: Optional[Any] = Field(None, description="附加错误信息")
-    
+    """Error response"""
+
+    error: str = Field(..., description="Error type", example="validation_error")
+    message: str = Field(..., description="Error details", example="Invalid request parameters")
+    detail: Optional[Any] = Field(None, description="Additional error information")
+
     class Config:
         json_schema_extra = {
             "example": {
                 "error": "not_found",
-                "message": "资源不存在",
+                "message": "Resource not found",
                 "detail": None
             }
         }
 
 
 class SuccessResponse(BaseModel):
-    """通用成功响应"""
-    
-    success: bool = Field(True, description="是否成功")
-    message: Optional[str] = Field(None, description="成功消息")
-    data: Optional[Any] = Field(None, description="响应数据")
-    
+    """Generic success response"""
+
+    success: bool = Field(True, description="Whether the operation succeeded")
+    message: Optional[str] = Field(None, description="Success message")
+    data: Optional[Any] = Field(None, description="Response data")
+
     class Config:
         json_schema_extra = {
             "example": {
                 "success": True,
-                "message": "操作成功",
+                "message": "Operation successful",
                 "data": None
             }
         }

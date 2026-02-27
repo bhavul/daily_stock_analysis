@@ -4,7 +4,7 @@ Strategy (Skill) base classes and SkillManager.
 
 Strategies are pluggable trading analysis modules defined in **natural language**
 (YAML files). Each strategy describes a common or custom trading pattern
-(e.g., 龙头策略, 缩量回踩, 均线金叉) used for analysis and push notifications.
+(e.g., Dragon Head, Shrink Pullback, MA Golden Cross) used for analysis and push notifications.
 
 Users can write custom strategies by creating a YAML file — no Python code needed.
 See ``strategies/README.md`` for the format specification.
@@ -35,7 +35,7 @@ class Skill:
         display_name: Human-readable name (e.g., "龙头策略").
         description: Brief description of when to apply this strategy.
         instructions: Detailed natural language instructions injected into the system prompt.
-        category: Strategy category — "trend" (趋势), "pattern" (形态), "reversal" (反转), "framework" (框架).
+        category: Strategy category — "trend", "pattern", "reversal", "framework".
         core_rules: List of core trading rule numbers this strategy relates to (1-7).
         required_tools: List of tool names this strategy depends on.
         enabled: Whether this strategy is currently active.
@@ -254,7 +254,7 @@ class SkillManager:
             return ""
 
         # Group by category
-        categories = {"trend": "趋势", "pattern": "形态", "reversal": "反转", "framework": "框架"}
+        categories = {"trend": "Trend", "pattern": "Pattern", "reversal": "Reversal", "framework": "Framework"}
         grouped: Dict[str, List[Skill]] = {}
         for skill in active:
             cat = skill.category or "trend"
@@ -269,14 +269,14 @@ class SkillManager:
             if not skills_in_cat:
                 continue
             cat_label = categories.get(cat_key, cat_key)
-            parts.append(f"#### {cat_label}类策略\n")
+            parts.append(f"#### {cat_label} Strategies\n")
             for skill in skills_in_cat:
                 rules_ref = ""
                 if skill.core_rules:
-                    rules_ref = f"（关联核心理念：第{'、'.join(str(r) for r in skill.core_rules)}条）"
+                    rules_ref = f" (Related core principles: #{', #'.join(str(r) for r in skill.core_rules)})"
                 parts.append(
-                    f"### 策略 {idx}: {skill.display_name} {rules_ref}\n\n"
-                    f"**适用场景**: {skill.description}\n\n"
+                    f"### Strategy {idx}: {skill.display_name}{rules_ref}\n\n"
+                    f"**Applicable scenario**: {skill.description}\n\n"
                     f"{skill.instructions}\n"
                 )
                 idx += 1

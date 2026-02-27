@@ -8,13 +8,13 @@ import type {
   TaskListResponse,
 } from '../types/analysis';
 
-// ============ API 接口 ============
+// ============ API Endpoints ============
 
 export const analysisApi = {
   /**
-   * 触发股票分析
-   * @param data 分析请求参数
-   * @returns 同步模式返回 AnalysisResult，异步模式返回 TaskAccepted（需检查 status code）
+   * Trigger stock analysis
+   * @param data Analysis request parameters
+   * @returns Synchronous mode returns AnalysisResult, async mode returns TaskAccepted (check status code)
    */
   analyze: async (data: AnalysisRequest): Promise<AnalysisResult> => {
     const requestData = {
@@ -31,7 +31,7 @@ export const analysisApi = {
 
     const result = toCamelCase<AnalysisResult>(response.data);
 
-    // 确保 report 字段正确转换
+    // Ensure the report field is correctly converted
     if (result.report) {
       result.report = toCamelCase<AnalysisReport>(result.report);
     }
@@ -40,10 +40,10 @@ export const analysisApi = {
   },
 
   /**
-   * 异步模式触发分析
-   * 返回 task_id，通过 SSE 或轮询获取结果
-   * @param data 分析请求参数
-   * @returns 任务接受响应或抛出 409 错误
+   * Trigger analysis in async mode
+   * Returns task_id; use SSE or polling to get results
+   * @param data Analysis request parameters
+   * @returns Task accepted response or throws 409 error
    */
   analyzeAsync: async (data: AnalysisRequest): Promise<{ taskId: string; status: string; message?: string }> => {
     const requestData = {
@@ -57,12 +57,12 @@ export const analysisApi = {
       '/api/v1/analysis/analyze',
       requestData,
       {
-        // 允许 202 状态码
+        // Allow 202 status code
         validateStatus: (status) => status === 200 || status === 202 || status === 409,
       }
     );
 
-    // 处理 409 重复提交错误
+    // Handle 409 duplicate submission error
     if (response.status === 409) {
       const errorData = toCamelCase<{
         error: string;
@@ -77,8 +77,8 @@ export const analysisApi = {
   },
 
   /**
-   * 获取异步任务状态
-   * @param taskId 任务 ID
+   * Get async task status
+   * @param taskId Task ID
    */
   getStatus: async (taskId: string): Promise<TaskStatus> => {
     const response = await apiClient.get<Record<string, unknown>>(
@@ -87,7 +87,7 @@ export const analysisApi = {
 
     const data = toCamelCase<TaskStatus>(response.data);
 
-    // 确保嵌套的 result 也被正确转换
+    // Ensure nested result is also correctly converted
     if (data.result) {
       data.result = toCamelCase<AnalysisResult>(data.result);
       if (data.result.report) {
@@ -99,8 +99,8 @@ export const analysisApi = {
   },
 
   /**
-   * 获取任务列表
-   * @param params 筛选参数
+   * Get task list
+   * @param params Filter parameters
    */
   getTasks: async (params?: {
     status?: string;
@@ -117,28 +117,28 @@ export const analysisApi = {
   },
 
   /**
-   * 获取 SSE 流 URL
-   * 用于 EventSource 连接
+   * Get SSE stream URL
+   * Used for EventSource connections
    */
   getTaskStreamUrl: (): string => {
-    // 获取 API base URL
+    // Get API base URL
     const baseUrl = apiClient.defaults.baseURL || '';
     return `${baseUrl}/api/v1/analysis/tasks/stream`;
   },
 };
 
-// ============ 自定义错误类 ============
+// ============ Custom Error Classes ============
 
 /**
- * 重复任务错误
- * 当股票正在分析中时抛出
+ * Duplicate task error
+ * Thrown when a stock is already being analyzed
  */
 export class DuplicateTaskError extends Error {
   stockCode: string;
   existingTaskId: string;
 
   constructor(stockCode: string, existingTaskId: string, message?: string) {
-    super(message || `股票 ${stockCode} 正在分析中`);
+    super(message || `Stock ${stockCode} is already being analyzed`);
     this.name = 'DuplicateTaskError';
     this.stockCode = stockCode;
     this.existingTaskId = existingTaskId;

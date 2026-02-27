@@ -1,12 +1,12 @@
-# 环境变量文件（包含敏感信息，禁止提交）
+# Environment variable files (contain sensitive information, do not commit)
 .env
 .env.*
 *.env
 *.env.local
 .env.*.local
 
-# 测试文件（可能包含敏感配置）
-# 仅忽略仓库根目录下的临时 test_*.py 脚本；tests/ 目录下的单元测试需要纳入版本控制。
+# Test files (may contain sensitive configuration)
+# Only ignore temporary test_*.py scripts in the repository root; unit tests in tests/ directory should be version controlled.
 /test_*.py
 !test_env.py
 
@@ -32,7 +32,7 @@ wheels/
 .installed.cfg
 *.egg
 
-# 虚拟环境
+# Virtual environments
 venv/
 ENV/
 env/
@@ -46,7 +46,7 @@ env/
 *~
 .cursorrules
 
-# 数据和日志
+# Data and logs
 data/
 logs/
 reports/
@@ -54,11 +54,11 @@ reports/
 *.sqlite
 *.sqlite3
 
-# 系统文件
+# System files
 .DS_Store
 Thumbs.db
 
-# 测试
+# Tests
 .pytest_cache/
 .coverage
 htmlcov/

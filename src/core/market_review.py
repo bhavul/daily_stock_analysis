@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-股票智能分析系统 - 大盘复盘模块（支持 A 股 / 美股）
+Stock Intelligent Analysis System - Market Review Module (A-Share / US Stocks)
 ===================================
 
-职责：
-1. 根据 MARKET_REVIEW_REGION 配置选择市场区域（cn / us / both）
-2. 执行大盘复盘分析并生成复盘报告
-3. 保存和发送复盘报告
+Responsibilities:
+1. Select market region based on MARKET_REVIEW_REGION config (cn / us / both)
+2. Execute market review analysis and generate review report
+3. Save and send review report
 """
 
 import logging
@@ -33,20 +33,20 @@ def run_market_review(
     override_region: Optional[str] = None,
 ) -> Optional[str]:
     """
-    执行大盘复盘分析
+    Execute market review analysis
 
     Args:
-        notifier: 通知服务
-        analyzer: AI分析器（可选）
-        search_service: 搜索服务（可选）
-        send_notification: 是否发送通知
-        merge_notification: 是否合并推送（跳过本次推送，由 main 层合并个股+大盘后统一发送，Issue #190）
-        override_region: 覆盖 config 的 market_review_region（Issue #373 交易日过滤后有效子集）
+        notifier: Notification service
+        analyzer: AI analyzer (optional)
+        search_service: Search service (optional)
+        send_notification: Whether to send notification
+        merge_notification: Whether to merge push (skip this push, main layer merges individual stocks + market review for unified send, Issue #190)
+        override_region: Override config's market_review_region (Issue #373 effective subset after trading day filtering)
 
     Returns:
-        复盘报告文本
+        Market review report text
     """
-    logger.info("开始执行大盘复盘分析...")
+    logger.info("Starting market review analysis...")
     config = get_config()
     region = (
         override_region
@@ -58,24 +58,24 @@ def run_market_review(
 
     try:
         if region == 'both':
-            # 顺序执行 A 股 + 美股，合并报告
+            # Execute A-share + US stocks sequentially, merge reports
             cn_analyzer = MarketAnalyzer(
                 search_service=search_service, analyzer=analyzer, region='cn'
             )
             us_analyzer = MarketAnalyzer(
                 search_service=search_service, analyzer=analyzer, region='us'
             )
-            logger.info("生成 A 股大盘复盘报告...")
+            logger.info("Generating A-share market review report...")
             cn_report = cn_analyzer.run_daily_review()
-            logger.info("生成美股大盘复盘报告...")
+            logger.info("Generating US stock market review report...")
             us_report = us_analyzer.run_daily_review()
             review_report = ''
             if cn_report:
-                review_report = f"# A股大盘复盘\n\n{cn_report}"
+                review_report = f"# A-Share Market Review\n\n{cn_report}"
             if us_report:
                 if review_report:
-                    review_report += "\n\n---\n\n> 以下为美股大盘复盘\n\n"
-                review_report += f"# 美股大盘复盘\n\n{us_report}"
+                    review_report += "\n\n---\n\n> The following is the US stock market review\n\n"
+                review_report += f"# US Stock Market Review\n\n{us_report}"
             if not review_report:
                 review_report = None
         else:
@@ -85,35 +85,35 @@ def run_market_review(
                 region=region,
             )
             review_report = market_analyzer.run_daily_review()
-        
+
         if review_report:
-            # 保存报告到文件
+            # Save report to file
             date_str = datetime.now().strftime('%Y%m%d')
             report_filename = f"market_review_{date_str}.md"
             filepath = notifier.save_report_to_file(
-                f"# 🎯 大盘复盘\n\n{review_report}", 
+                f"# Market Review\n\n{review_report}",
                 report_filename
             )
-            logger.info(f"大盘复盘报告已保存: {filepath}")
-            
-            # 推送通知（合并模式下跳过，由 main 层统一发送）
+            logger.info(f"Market review report saved: {filepath}")
+
+            # Push notification (skip in merge mode, main layer sends unified)
             if merge_notification and send_notification:
-                logger.info("合并推送模式：跳过大盘复盘单独推送，将在个股+大盘复盘后统一发送")
+                logger.info("Merge push mode: skipping individual market review push, will send unified after individual stocks + market review")
             elif send_notification and notifier.is_available():
-                # 添加标题
-                report_content = f"🎯 大盘复盘\n\n{review_report}"
+                # Add title
+                report_content = f"Market Review\n\n{review_report}"
 
                 success = notifier.send(report_content, email_send_to_all=True)
                 if success:
-                    logger.info("大盘复盘推送成功")
+                    logger.info("Market review push succeeded")
                 else:
-                    logger.warning("大盘复盘推送失败")
+                    logger.warning("Market review push failed")
             elif not send_notification:
-                logger.info("已跳过推送通知 (--no-notify)")
-            
+                logger.info("Skipped push notification (--no-notify)")
+
             return review_report
-        
+
     except Exception as e:
-        logger.error(f"大盘复盘分析失败: {e}")
-    
+        logger.error(f"Market review analysis failed: {e}")
+
     return None

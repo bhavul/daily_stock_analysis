@@ -22,7 +22,7 @@ function resolveEnvExamplePath() {
 
 function resolveAppDir() {
   if (app.isPackaged) {
-    // exe 所在目录
+    // Directory where the exe is located
     return path.dirname(app.getPath('exe'));
   }
   return app.getPath('userData');
@@ -50,7 +50,7 @@ function initLogging() {
   const appDir = app.isPackaged ? path.dirname(app.getPath('exe')) : app.getPath('userData');
   logFilePath = path.join(appDir, 'logs', 'desktop.log');
   
-  // 确保日志目录存在
+  // Ensure log directory exists
   const logDir = path.dirname(logFilePath);
   if (!fs.existsSync(logDir)) {
     fs.mkdirSync(logDir, { recursive: true });

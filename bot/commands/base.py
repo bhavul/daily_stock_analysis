@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-命令基类
+Command Base Class
 ===================================
 
-定义命令处理器的抽象基类，所有命令都必须继承此类。
+Defines the abstract base class for command handlers. All commands must inherit from this class.
 """
 
 from abc import ABC, abstractmethod
@@ -15,114 +15,114 @@ from bot.models import BotMessage, BotResponse
 
 class BotCommand(ABC):
     """
-    命令处理器抽象基类
-    
-    所有命令都必须继承此类并实现抽象方法。
-    
-    使用示例：
+    Abstract base class for command handlers
+
+    All commands must inherit from this class and implement the abstract methods.
+
+    Example usage:
         class MyCommand(BotCommand):
             @property
             def name(self) -> str:
                 return "mycommand"
-            
+
             @property
             def aliases(self) -> List[str]:
-                return ["mc", "我的命令"]
-            
+                return ["mc", "mycommand_alias"]
+
             @property
             def description(self) -> str:
-                return "这是我的命令"
-            
+                return "This is my command"
+
             @property
             def usage(self) -> str:
-                return "/mycommand [参数]"
-            
+                return "/mycommand [args]"
+
             def execute(self, message: BotMessage, args: List[str]) -> BotResponse:
-                return BotResponse.text_response("命令执行成功")
+                return BotResponse.text_response("Command executed successfully")
     """
-    
+
     @property
     @abstractmethod
     def name(self) -> str:
         """
-        命令名称（不含前缀）
-        
-        例如 "analyze"，用户输入 "/analyze" 触发
+        Command name (without prefix)
+
+        For example "analyze", triggered when a user inputs "/analyze"
         """
         pass
-    
+
     @property
     @abstractmethod
     def aliases(self) -> List[str]:
         """
-        命令别名列表
-        
-        例如 ["a", "分析"]，用户输入 "/a" 或 "分析" 也能触发
+        List of command aliases
+
+        For example ["a", "analyze_alias"], so "/a" or "analyze_alias" also triggers the command
         """
         pass
-    
+
     @property
     @abstractmethod
     def description(self) -> str:
-        """命令描述（用于帮助信息）"""
+        """Command description (used in help messages)"""
         pass
-    
+
     @property
     @abstractmethod
     def usage(self) -> str:
         """
-        使用说明（用于帮助信息）
-        
-        例如 "/analyze <股票代码>"
+        Usage instructions (used in help messages)
+
+        For example "/analyze <stock_code>"
         """
         pass
-    
+
     @property
     def hidden(self) -> bool:
         """
-        是否在帮助列表中隐藏
-        
-        默认 False，设为 True 则不显示在 /help 列表中
+        Whether to hide this command from the help list
+
+        Defaults to False. Set to True to hide from the /help listing.
         """
         return False
-    
+
     @property
     def admin_only(self) -> bool:
         """
-        是否仅管理员可用
-        
-        默认 False，设为 True 则需要管理员权限
+        Whether this command requires admin privileges
+
+        Defaults to False. Set to True to require admin permissions.
         """
         return False
-    
+
     @abstractmethod
     def execute(self, message: BotMessage, args: List[str]) -> BotResponse:
         """
-        执行命令
-        
+        Execute the command
+
         Args:
-            message: 原始消息对象
-            args: 命令参数列表（已分割）
-            
+            message: Original message object
+            args: Command argument list (already split)
+
         Returns:
-            BotResponse 响应对象
+            BotResponse response object
         """
         pass
-    
+
     def validate_args(self, args: List[str]) -> Optional[str]:
         """
-        验证参数
-        
-        子类可重写此方法进行参数校验。
-        
+        Validate arguments
+
+        Subclasses can override this method for argument validation.
+
         Args:
-            args: 命令参数列表
-            
+            args: Command argument list
+
         Returns:
-            如果参数有效返回 None，否则返回错误信息
+            None if arguments are valid, otherwise an error message string
         """
         return None
-    
+
     def get_help_text(self) -> str:
-        """获取帮助文本"""
-        return f"**{self.name}** - {self.description}\n用法: `{self.usage}`"
+        """Get help text"""
+        return f"**{self.name}** - {self.description}\nUsage: `{self.usage}`"

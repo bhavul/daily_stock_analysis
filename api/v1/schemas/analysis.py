@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-分析相关模型
+Analysis Related Models
 ===================================
 
-职责：
-1. 定义分析请求和响应模型
-2. 定义任务状态模型
-3. 定义异步任务队列相关模型
+Responsibilities:
+1. Define analysis request and response models
+2. Define task status models
+3. Define async task queue related models
 """
 
 from typing import Optional, List, Any
@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 
 class TaskStatusEnum(str, Enum):
-    """任务状态枚举"""
+    """Task status enumeration"""
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"
@@ -25,32 +25,32 @@ class TaskStatusEnum(str, Enum):
 
 
 class AnalyzeRequest(BaseModel):
-    """分析请求模型"""
-    
+    """Analysis request model"""
+
     stock_code: Optional[str] = Field(
-        None, 
-        description="单只股票代码", 
+        None,
+        description="Single stock code",
         example="600519"
     )
     stock_codes: Optional[List[str]] = Field(
-        None, 
-        description="多只股票代码（与 stock_code 二选一）",
+        None,
+        description="Multiple stock codes (use either this or stock_code)",
         example=["600519", "000858"]
     )
     report_type: str = Field(
-        "detailed", 
-        description="报告类型",
+        "detailed",
+        description="Report type",
         pattern="^(simple|detailed)$"
     )
     force_refresh: bool = Field(
         True,
-        description="是否强制刷新（忽略缓存）"
+        description="Whether to force refresh (ignore cache)"
     )
     async_mode: bool = Field(
         False,
-        description="是否使用异步模式"
+        description="Whether to use asynchronous mode"
     )
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -63,24 +63,24 @@ class AnalyzeRequest(BaseModel):
 
 
 class AnalysisResultResponse(BaseModel):
-    """分析结果响应模型"""
-    
-    query_id: str = Field(..., description="分析记录唯一标识")
-    stock_code: str = Field(..., description="股票代码")
-    stock_name: Optional[str] = Field(None, description="股票名称")
-    report: Optional[Any] = Field(None, description="分析报告")
-    created_at: str = Field(..., description="创建时间")
-    
+    """Analysis result response model"""
+
+    query_id: str = Field(..., description="Unique identifier for the analysis record")
+    stock_code: str = Field(..., description="Stock code")
+    stock_name: Optional[str] = Field(None, description="Stock name")
+    report: Optional[Any] = Field(None, description="Analysis report")
+    created_at: str = Field(..., description="Creation time")
+
     class Config:
         json_schema_extra = {
             "example": {
                 "query_id": "abc123def456",
                 "stock_code": "600519",
-                "stock_name": "贵州茅台",
+                "stock_name": "Kweichow Moutai",
                 "report": {
                     "summary": {
                         "sentiment_score": 75,
-                        "operation_advice": "持有"
+                        "operation_advice": "Hold"
                     }
                 },
                 "created_at": "2024-01-01T12:00:00"
@@ -89,16 +89,16 @@ class AnalysisResultResponse(BaseModel):
 
 
 class TaskAccepted(BaseModel):
-    """异步任务接受响应"""
-    
-    task_id: str = Field(..., description="任务 ID，用于查询状态")
+    """Async task accepted response"""
+
+    task_id: str = Field(..., description="Task ID for status queries")
     status: str = Field(
-        ..., 
-        description="任务状态",
+        ...,
+        description="Task status",
         pattern="^(pending|processing)$"
     )
-    message: Optional[str] = Field(None, description="提示信息")
-    
+    message: Optional[str] = Field(None, description="Informational message")
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -110,29 +110,29 @@ class TaskAccepted(BaseModel):
 
 
 class TaskStatus(BaseModel):
-    """任务状态模型"""
-    
-    task_id: str = Field(..., description="任务 ID")
+    """Task status model"""
+
+    task_id: str = Field(..., description="Task ID")
     status: str = Field(
-        ..., 
-        description="任务状态",
+        ...,
+        description="Task status",
         pattern="^(pending|processing|completed|failed)$"
     )
     progress: Optional[int] = Field(
-        None, 
-        description="进度百分比 (0-100)",
+        None,
+        description="Progress percentage (0-100)",
         ge=0,
         le=100
     )
     result: Optional[AnalysisResultResponse] = Field(
-        None, 
-        description="分析结果（仅在 completed 时存在）"
+        None,
+        description="Analysis result (only present when completed)"
     )
     error: Optional[str] = Field(
-        None, 
-        description="错误信息（仅在 failed 时存在）"
+        None,
+        description="Error message (only present when failed)"
     )
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -147,32 +147,32 @@ class TaskStatus(BaseModel):
 
 class TaskInfo(BaseModel):
     """
-    任务详情模型
-    
-    用于任务列表和 SSE 事件推送
+    Task detail model
+
+    Used for task lists and SSE event push
     """
-    
-    task_id: str = Field(..., description="任务 ID")
-    stock_code: str = Field(..., description="股票代码")
-    stock_name: Optional[str] = Field(None, description="股票名称")
-    status: TaskStatusEnum = Field(..., description="任务状态")
-    progress: int = Field(0, description="进度百分比 (0-100)", ge=0, le=100)
-    message: Optional[str] = Field(None, description="状态消息")
-    report_type: str = Field("detailed", description="报告类型")
-    created_at: str = Field(..., description="创建时间")
-    started_at: Optional[str] = Field(None, description="开始执行时间")
-    completed_at: Optional[str] = Field(None, description="完成时间")
-    error: Optional[str] = Field(None, description="错误信息（仅在 failed 时存在）")
-    
+
+    task_id: str = Field(..., description="Task ID")
+    stock_code: str = Field(..., description="Stock code")
+    stock_name: Optional[str] = Field(None, description="Stock name")
+    status: TaskStatusEnum = Field(..., description="Task status")
+    progress: int = Field(0, description="Progress percentage (0-100)", ge=0, le=100)
+    message: Optional[str] = Field(None, description="Status message")
+    report_type: str = Field("detailed", description="Report type")
+    created_at: str = Field(..., description="Creation time")
+    started_at: Optional[str] = Field(None, description="Execution start time")
+    completed_at: Optional[str] = Field(None, description="Completion time")
+    error: Optional[str] = Field(None, description="Error message (only present when failed)")
+
     class Config:
         json_schema_extra = {
             "example": {
                 "task_id": "abc123def456",
                 "stock_code": "600519",
-                "stock_name": "贵州茅台",
+                "stock_name": "Kweichow Moutai",
                 "status": "processing",
                 "progress": 50,
-                "message": "正在分析中...",
+                "message": "Analyzing...",
                 "report_type": "detailed",
                 "created_at": "2026-02-05T10:30:00",
                 "started_at": "2026-02-05T10:30:01",
@@ -183,13 +183,13 @@ class TaskInfo(BaseModel):
 
 
 class TaskListResponse(BaseModel):
-    """任务列表响应模型"""
-    
-    total: int = Field(..., description="任务总数")
-    pending: int = Field(..., description="等待中的任务数")
-    processing: int = Field(..., description="处理中的任务数")
-    tasks: List[TaskInfo] = Field(..., description="任务列表")
-    
+    """Task list response model"""
+
+    total: int = Field(..., description="Total number of tasks")
+    pending: int = Field(..., description="Number of pending tasks")
+    processing: int = Field(..., description="Number of tasks in progress")
+    tasks: List[TaskInfo] = Field(..., description="Task list")
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -202,18 +202,18 @@ class TaskListResponse(BaseModel):
 
 
 class DuplicateTaskErrorResponse(BaseModel):
-    """重复任务错误响应模型"""
-    
-    error: str = Field("duplicate_task", description="错误类型")
-    message: str = Field(..., description="错误信息")
-    stock_code: str = Field(..., description="股票代码")
-    existing_task_id: str = Field(..., description="已存在的任务 ID")
-    
+    """Duplicate task error response model"""
+
+    error: str = Field("duplicate_task", description="Error type")
+    message: str = Field(..., description="Error message")
+    stock_code: str = Field(..., description="Stock code")
+    existing_task_id: str = Field(..., description="Existing task ID")
+
     class Config:
         json_schema_extra = {
             "example": {
                 "error": "duplicate_task",
-                "message": "股票 600519 正在分析中",
+                "message": "Stock 600519 is already being analyzed",
                 "stock_code": "600519",
                 "existing_task_id": "abc123def456"
             }

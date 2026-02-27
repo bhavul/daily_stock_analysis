@@ -7,32 +7,32 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 主色调 - 青色
+        // Primary color - Cyan
         'cyan': {
           DEFAULT: '#00d4ff',
           dim: '#00a8cc',
           glow: 'rgba(0, 212, 255, 0.4)',
         },
-        // 辅助色 - 紫色
+        // Accent color - Purple
         'purple': {
           DEFAULT: '#6f61f1',
           dim: '#533483',
           glow: 'rgba(168, 85, 247, 0.3)',
         },
-        // 状态色
+        // Status colors
         'success': '#00ff88',
         'warning': '#ffaa00',
         'danger': '#ff4466',
-        // 背景色
+        // Background colors
         'base': '#08080c',
         'card': '#0d0d14',
         'elevated': '#12121a',
         'hover': '#1a1a24',
-        // 文字色
+        // Text colors
         'primary': '#ffffff',
         'secondary': '#a0a0b0',
         'muted': '#606070',
-        // 边框色
+        // Border colors
         'border': {
           dim: 'rgba(255, 255, 255, 0.06)',
           DEFAULT: 'rgba(255, 255, 255, 0.1)',

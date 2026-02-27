@@ -12,11 +12,11 @@ export default defineConfig({
     }),
   ],
   server: {
-    host: '0.0.0.0',  // 允许公网访问
-    port: 5173,       // 默认端口
+    host: '0.0.0.0',  // Allow public access
+    port: 5173,       // Default port
   },
   build: {
-    // 打包输出到项目根目录的 static 文件夹
+    // Bundle output to the project root's static folder
     outDir: path.resolve(__dirname, '../../static'),
     emptyOutDir: true,
   },

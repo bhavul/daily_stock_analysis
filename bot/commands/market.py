@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-大盘复盘命令
+Market Review Command
 ===================================
 
-执行大盘复盘分析，生成市场概览报告。
+Execute a market review analysis and generate a market overview report.
 """
 
 import logging
@@ -19,16 +19,16 @@ logger = logging.getLogger(__name__)
 
 class MarketCommand(BotCommand):
     """
-    大盘复盘命令
-    
-    执行大盘复盘分析，包括：
-    - 主要指数表现
-    - 板块热点
-    - 市场情绪
-    - 后市展望
-    
-    用法：
-        /market - 执行大盘复盘
+    Market Review Command
+
+    Execute a market review analysis, including:
+    - Major index performance
+    - Sector hotspots
+    - Market sentiment
+    - Market outlook
+
+    Usage:
+        /market - Run market review
     """
 
     @property
@@ -41,17 +41,17 @@ class MarketCommand(BotCommand):
 
     @property
     def description(self) -> str:
-        return "大盘复盘分析"
+        return "Market review analysis"
 
     @property
     def usage(self) -> str:
         return "/market"
 
     def execute(self, message: BotMessage, args: List[str]) -> BotResponse:
-        """执行大盘复盘命令"""
-        logger.info(f"[MarketCommand] 开始大盘复盘分析")
+        """Execute the market review command"""
+        logger.info(f"[MarketCommand] Starting market review analysis")
 
-        # 在后台线程中执行复盘（避免阻塞）
+        # Run review in a background thread (to avoid blocking)
         thread = threading.Thread(
             target=self._run_market_review,
             args=(message,),
@@ -60,17 +60,17 @@ class MarketCommand(BotCommand):
         thread.start()
 
         return BotResponse.markdown_response(
-            "✅ **大盘复盘任务已启动**\n\n"
-            "正在分析：\n"
-            "• 主要指数表现\n"
-            "• 板块热点分析\n"
-            "• 市场情绪判断\n"
-            "• 后市展望\n\n"
-            "分析完成后将自动推送结果。"
+            "✅ **Market review task started**\n\n"
+            "Analyzing:\n"
+            "• Major index performance\n"
+            "• Sector hotspot analysis\n"
+            "• Market sentiment assessment\n"
+            "• Market outlook\n\n"
+            "Results will be pushed automatically when analysis is complete."
         )
 
     def _run_market_review(self, message: BotMessage) -> None:
-        """后台执行大盘复盘"""
+        """Run market review in the background"""
         try:
             from src.config import get_config
             from src.notification import NotificationService
@@ -81,7 +81,7 @@ class MarketCommand(BotCommand):
             config = get_config()
             notifier = NotificationService(source_message=message)
 
-            # 初始化搜索服务
+            # Initialize search service
             search_service = None
             if config.bocha_api_keys or config.tavily_api_keys or config.brave_api_keys or config.serpapi_keys:
                 search_service = SearchService(
@@ -92,15 +92,15 @@ class MarketCommand(BotCommand):
                     news_max_age_days=config.news_max_age_days,
                 )
 
-            # 初始化 AI 分析器
+            # Initialize AI analyzer
             analyzer = None
             if config.gemini_api_key or config.openai_api_key:
                 analyzer = GeminiAnalyzer()
 
-            # 读取配置中的市场区域，与定时任务/CLI 保持一致
+            # Read market region from config, consistent with scheduled tasks/CLI
             region = getattr(config, 'market_review_region', 'cn')
 
-            # 执行复盘
+            # Execute review
             market_analyzer = MarketAnalyzer(
                 search_service=search_service,
                 analyzer=analyzer,
@@ -110,13 +110,13 @@ class MarketCommand(BotCommand):
             review_report = market_analyzer.run_daily_review()
 
             if review_report:
-                # 推送结果
-                report_content = f"🎯 **大盘复盘**\n\n{review_report}"
+                # Push results
+                report_content = f"🎯 **Market Review**\n\n{review_report}"
                 notifier.send(report_content, email_send_to_all=True)
-                logger.info("[MarketCommand] 大盘复盘完成并已推送")
+                logger.info("[MarketCommand] Market review complete and pushed")
             else:
-                logger.warning("[MarketCommand] 大盘复盘返回空结果")
+                logger.warning("[MarketCommand] Market review returned empty results")
 
         except Exception as e:
-            logger.error(f"[MarketCommand] 大盘复盘失败: {e}")
+            logger.error(f"[MarketCommand] Market review failed: {e}")
             logger.exception(e)

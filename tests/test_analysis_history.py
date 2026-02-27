@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-A股自选股智能分析系统 - 分析历史存储单元测试
+A-Share Watchlist Smart Analysis System - Analysis History Storage Unit Tests
 ===================================
 
-职责：
-1. 验证分析历史保存逻辑
-2. 验证上下文快照保存开关
+Responsibilities:
+1. Verify analysis history save logic
+2. Verify context snapshot save toggle
 """
 
 import os
@@ -19,10 +19,10 @@ from src.analyzer import AnalysisResult
 
 
 class AnalysisHistoryTestCase(unittest.TestCase):
-    """分析历史存储测试"""
+    """Analysis history storage tests"""
 
     def setUp(self) -> None:
-        """为每个用例初始化独立数据库"""
+        """Initialize an isolated database for each test case"""
         self._temp_dir = tempfile.TemporaryDirectory()
         self._db_path = os.path.join(self._temp_dir.name, "test_analysis_history.db")
         os.environ["DATABASE_PATH"] = self._db_path
@@ -32,31 +32,31 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         self.db = DatabaseManager.get_instance()
 
     def tearDown(self) -> None:
-        """清理资源"""
+        """Clean up resources"""
         DatabaseManager.reset_instance()
         self._temp_dir.cleanup()
 
     def _build_result(self) -> AnalysisResult:
-        """构造分析结果"""
+        """Build an analysis result"""
         return AnalysisResult(
             code="600519",
-            name="贵州茅台",
+            name="Kweichow Moutai",
             sentiment_score=78,
-            trend_prediction="看多",
-            operation_advice="持有",
-            analysis_summary="基本面稳健，短期震荡",
+            trend_prediction="Bullish",
+            operation_advice="Hold",
+            analysis_summary="Solid fundamentals, short-term oscillation",
         )
 
     def test_save_analysis_history_with_snapshot(self) -> None:
-        """保存历史记录并写入上下文快照"""
+        """Save history record and write context snapshot"""
         result = self._build_result()
         result.dashboard = {
             "battle_plan": {
                 "sniper_points": {
-                    "ideal_buy": "理想买入点：125.5元",
+                    "ideal_buy": "Ideal buy point: 125.5 yuan",
                     "secondary_buy": "120",
-                    "stop_loss": "止损位：110元",
-                    "take_profit": "目标位：150.0元",
+                    "stop_loss": "Stop loss: 110 yuan",
+                    "take_profit": "Target price: 150.0 yuan",
                 }
             }
         }
@@ -66,7 +66,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
             result=result,
             query_id="query_001",
             report_type="simple",
-            news_content="新闻摘要",
+            news_content="News summary",
             context_snapshot=context_snapshot,
             save_snapshot=True
         )
@@ -79,7 +79,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         with self.db.get_session() as session:
             row = session.query(AnalysisHistory).first()
             if row is None:
-                self.fail("未找到保存的历史记录")
+                self.fail("Saved history record not found")
             self.assertEqual(row.query_id, "query_001")
             self.assertIsNotNone(row.context_snapshot)
             self.assertEqual(row.ideal_buy, 125.5)
@@ -88,14 +88,14 @@ class AnalysisHistoryTestCase(unittest.TestCase):
             self.assertEqual(row.take_profit, 150.0)
 
     def test_save_analysis_history_without_snapshot(self) -> None:
-        """关闭快照保存时不写入 context_snapshot"""
+        """context_snapshot should not be written when snapshot saving is disabled"""
         result = self._build_result()
 
         saved = self.db.save_analysis_history(
             result=result,
             query_id="query_002",
             report_type="simple",
-            news_content="新闻摘要",
+            news_content="News summary",
             context_snapshot={"foo": "bar"},
             save_snapshot=False
         )
@@ -105,7 +105,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         with self.db.get_session() as session:
             row = session.query(AnalysisHistory).first()
             if row is None:
-                self.fail("未找到保存的历史记录")
+                self.fail("Saved history record not found")
             self.assertIsNone(row.context_snapshot)
 
 

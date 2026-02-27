@@ -47,12 +47,12 @@ interface ChatStreamPayload {
 
 // Quick question examples shown on empty state
 const QUICK_QUESTIONS = [
-  { label: '用缠论分析茅台', strategy: 'chan_theory' },
-  { label: '波浪理论看宁德时代', strategy: 'wave_theory' },
-  { label: '分析比亚迪趋势', strategy: 'bull_trend' },
-  { label: '箱体震荡策略看中芯国际', strategy: 'box_oscillation' },
-  { label: '分析腾讯 hk00700', strategy: 'bull_trend' },
-  { label: '用情绪周期分析东方财富', strategy: 'emotion_cycle' },
+  { label: 'Analyze Maotai using Chan Theory', strategy: 'chan_theory' },
+  { label: 'Wave Theory analysis on CATL', strategy: 'wave_theory' },
+  { label: 'Analyze BYD trend', strategy: 'bull_trend' },
+  { label: 'Box oscillation strategy for SMIC', strategy: 'box_oscillation' },
+  { label: 'Analyze Tencent hk00700', strategy: 'bull_trend' },
+  { label: 'Emotion cycle analysis for East Money', strategy: 'emotion_cycle' },
 ];
 
 const ChatPage: React.FC = () => {
@@ -167,7 +167,7 @@ const ChatPage: React.FC = () => {
     setDeleteConfirmId(null);
   }, [deleteConfirmId, sessionId, startNewChat]);
 
-  // Handle follow-up from report page: ?stock=600519&name=贵州茅台&queryId=xxx
+  // Handle follow-up from report page: ?stock=600519&name=Kweichow Moutai&queryId=xxx
   useEffect(() => {
     if (initialFollowUpHandled.current) return;
     const stock = searchParams.get('stock');
@@ -176,7 +176,7 @@ const ChatPage: React.FC = () => {
     if (stock) {
       initialFollowUpHandled.current = true;
       const displayName = name ? `${name}(${stock})` : stock;
-      setInput(`请深入分析 ${displayName}`);
+      setInput(`Please analyze ${displayName} in depth`);
       // Load previous report context for data reuse
       if (recordId) {
         historyApi.getDetail(Number(recordId)).then((report) => {
@@ -201,7 +201,7 @@ const ChatPage: React.FC = () => {
     const msgText = overrideMessage || input.trim();
     if (!msgText || loading) return;
     const usedStrategy = overrideStrategy || selectedStrategy;
-    const usedStrategyName = strategies.find((s) => s.id === usedStrategy)?.name || (usedStrategy ? usedStrategy : '通用');
+    const usedStrategyName = strategies.find((s) => s.id === usedStrategy)?.name || (usedStrategy ? usedStrategy : 'General');
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
@@ -250,9 +250,9 @@ const ChatPage: React.FC = () => {
         const errData = await response.json().catch(() => ({}));
         const detail = (errData as { detail?: string }).detail || `HTTP ${response.status}`;
         if (response.status === 400 && String(detail).includes('not enabled')) {
-          throw new Error('⚠️ Agent 模式未启用，请在 .env 中设置 AGENT_MODE=true 并重启服务。');
+          throw new Error('Agent mode is not enabled. Please set AGENT_MODE=true in .env and restart the service.');
         }
-        throw new Error(`❌ 服务端错误: ${detail}`);
+        throw new Error(`Server error: ${detail}`);
       }
 
       const reader = response.body!.getReader();
@@ -275,11 +275,11 @@ const ChatPage: React.FC = () => {
             if (event.type === 'done') {
               const doneEvent = event as unknown as { type: string; success: boolean; content?: string; error?: string };
               if (doneEvent.success === false) {
-                throw new Error(`❌ 分析失败: ${doneEvent.error || doneEvent.content || '大模型调用出错，请检查 API Key 配置'}`);
+                throw new Error(`Analysis failed: ${doneEvent.error || doneEvent.content || 'LLM call failed, please check API Key configuration'}`);
               }
               finalContent = doneEvent.content ?? '';
             } else if (event.type === 'error') {
-              throw new Error(`❌ 分析出错: ${event.message}`);
+              throw new Error(`Analysis error: ${event.message}`);
             } else {
               currentProgressSteps.push(event);
               setProgressSteps((prev) => [...prev, event]);
@@ -295,7 +295,7 @@ const ChatPage: React.FC = () => {
         {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          content: finalContent || '（无内容）',
+          content: finalContent || '(No content)',
           strategy: usedStrategy,
           strategyName: usedStrategyName,
           thinkingSteps: [...currentProgressSteps],
@@ -306,7 +306,7 @@ const ChatPage: React.FC = () => {
       const displayMsg =
         errMsg?.startsWith('⚠️') || errMsg?.startsWith('❌')
           ? errMsg
-          : `抱歉，发生了错误: ${errMsg || '未知错误'}`;
+          : `Sorry, an error occurred: ${errMsg || 'Unknown error'}`;
       setMessages((prev) => [
         ...prev,
         { id: (Date.now() + 1).toString(), role: 'assistant', content: displayMsg },
@@ -345,13 +345,13 @@ const ChatPage: React.FC = () => {
 
   // Get current stage description from a list of progress steps
   const getCurrentStage = (steps: ProgressStep[]): string => {
-    if (steps.length === 0) return '正在连接...';
+    if (steps.length === 0) return 'Connecting...';
     const last = steps[steps.length - 1];
-    if (last.type === 'thinking') return last.message || 'AI 正在思考...';
+    if (last.type === 'thinking') return last.message || 'AI is thinking...';
     if (last.type === 'tool_start') return `${last.display_name || last.tool}...`;
-    if (last.type === 'tool_done') return `${last.display_name || last.tool} 完成`;
-    if (last.type === 'generating') return last.message || '正在生成最终分析...';
-    return '处理中...';
+    if (last.type === 'tool_done') return `${last.display_name || last.tool} done`;
+    if (last.type === 'generating') return last.message || 'Generating final analysis...';
+    return 'Processing...';
   };
 
   // Render a collapsible thinking block for completed messages
@@ -360,7 +360,7 @@ const ChatPage: React.FC = () => {
     const isExpanded = expandedThinking.has(msg.id);
     const toolSteps = msg.thinkingSteps.filter((s) => s.type === 'tool_done');
     const totalDuration = toolSteps.reduce((sum, s) => sum + (s.duration || 0), 0);
-    const summary = `${toolSteps.length} 个工具调用 · ${totalDuration.toFixed(1)}s`;
+    const summary = `${toolSteps.length} tool calls · ${totalDuration.toFixed(1)}s`;
 
     return (
       <button
@@ -374,7 +374,7 @@ const ChatPage: React.FC = () => {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
         </svg>
         <span className="flex items-center gap-1.5">
-          <span className="opacity-60">思考过程</span>
+          <span className="opacity-60">Thinking process</span>
           <span className="text-muted/50">·</span>
           <span className="opacity-50">{summary}</span>
         </span>
@@ -394,7 +394,7 @@ const ChatPage: React.FC = () => {
         let text = '';
         let colorClass = 'text-muted';
         if (step.type === 'thinking') {
-          icon = '🤔'; text = step.message || `第 ${step.step} 步：思考`; colorClass = 'text-secondary';
+          icon = '🤔'; text = step.message || `Step ${step.step}: Thinking`; colorClass = 'text-secondary';
         } else if (step.type === 'tool_start') {
           icon = '⚙️'; text = `${step.display_name || step.tool}...`; colorClass = 'text-secondary';
         } else if (step.type === 'tool_done') {
@@ -402,7 +402,7 @@ const ChatPage: React.FC = () => {
           text = `${step.display_name || step.tool} (${step.duration}s)`;
           colorClass = step.success ? 'text-green-400' : 'text-red-400';
         } else if (step.type === 'generating') {
-          icon = '✍️'; text = step.message || '生成分析'; colorClass = 'text-cyan';
+          icon = '✍️'; text = step.message || 'Generating analysis'; colorClass = 'text-cyan';
         }
         return (
           <div key={idx} className={`flex items-center gap-2 text-xs py-0.5 ${colorClass}`}>
@@ -417,11 +417,11 @@ const ChatPage: React.FC = () => {
   const sidebarContent = (
     <>
       <div className="p-3 border-b border-white/5 flex items-center justify-between">
-        <span className="text-sm font-medium text-white">历史对话</span>
+        <span className="text-sm font-medium text-white">Chat History</span>
         <button
           onClick={startNewChat}
           className="p-1.5 rounded-lg hover:bg-white/10 transition-colors text-secondary hover:text-white"
-          title="新对话"
+          title="New Chat"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -430,9 +430,9 @@ const ChatPage: React.FC = () => {
       </div>
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {sessionsLoading ? (
-          <div className="p-4 text-center text-xs text-muted">加载中...</div>
+          <div className="p-4 text-center text-xs text-muted">Loading...</div>
         ) : sessions.length === 0 ? (
-          <div className="p-4 text-center text-xs text-muted">暂无历史对话</div>
+          <div className="p-4 text-center text-xs text-muted">No chat history</div>
         ) : (
           sessions.map((s) => (
             <button
@@ -449,7 +449,7 @@ const ChatPage: React.FC = () => {
                 <button
                   onClick={(e) => { e.stopPropagation(); setDeleteConfirmId(s.session_id); }}
                   className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-white/10 text-muted hover:text-red-400 transition-all flex-shrink-0"
-                  title="删除"
+                  title="Delete"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -457,8 +457,8 @@ const ChatPage: React.FC = () => {
                 </button>
               </div>
               <div className="text-xs text-muted mt-0.5">
-                {s.message_count} 条消息
-                {s.last_active && ` · ${new Date(s.last_active).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
+                {s.message_count} messages
+                {s.last_active && ` · ${new Date(s.last_active).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
               </div>
             </button>
           ))
@@ -491,20 +491,20 @@ const ChatPage: React.FC = () => {
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setDeleteConfirmId(null)}>
           <div className="bg-elevated border border-white/10 rounded-xl p-6 max-w-sm mx-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-white font-medium mb-2">删除对话</h3>
-            <p className="text-sm text-secondary mb-5">删除后，该对话将不可恢复，确认删除吗？</p>
+            <h3 className="text-white font-medium mb-2">Delete Chat</h3>
+            <p className="text-sm text-secondary mb-5">This chat will be permanently deleted. Are you sure?</p>
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setDeleteConfirmId(null)}
                 className="px-4 py-1.5 rounded-lg text-sm text-secondary hover:text-white hover:bg-white/5 border border-white/10 transition-colors"
               >
-                取消
+                Cancel
               </button>
               <button
                 onClick={confirmDelete}
                 className="px-4 py-1.5 rounded-lg text-sm text-white bg-red-500/80 hover:bg-red-500 transition-colors"
               >
-                删除
+                Delete
               </button>
             </div>
           </div>
@@ -518,7 +518,7 @@ const ChatPage: React.FC = () => {
             <button
               onClick={() => setSidebarOpen(true)}
               className="md:hidden p-1.5 -ml-1 rounded-lg hover:bg-white/10 transition-colors text-secondary hover:text-white"
-              title="历史对话"
+              title="Chat History"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -527,9 +527,9 @@ const ChatPage: React.FC = () => {
             <svg className="w-6 h-6 text-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
             </svg>
-            问股
+            Ask Stock
           </h1>
-          <p className="text-secondary text-sm">向 AI 询问个股分析，获取基于策略的交易建议与实时决策报告。</p>
+          <p className="text-secondary text-sm">Ask AI about individual stock analysis and get strategy-based trading advice and real-time decision reports.</p>
         </header>
 
         <div className="flex-1 flex flex-col glass-card overflow-hidden min-h-0 relative z-10">
@@ -542,9 +542,9 @@ const ChatPage: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-white mb-2">开始问股</h3>
+              <h3 className="text-lg font-medium text-white mb-2">Start Asking</h3>
               <p className="text-sm text-secondary max-w-sm mb-6">
-                输入「分析 600519」或「茅台现在能买吗」，AI 将调用实时数据工具为您生成决策报告。
+                Enter "analyze 600519" or "is Maotai a buy now", AI will use real-time data tools to generate a decision report for you.
               </p>
               {/* Quick question chips */}
               <div className="flex flex-wrap gap-2 justify-center max-w-lg">
@@ -641,7 +641,7 @@ const ChatPage: React.FC = () => {
           {/* Strategy radio selector with descriptions */}
           {strategies.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 items-start">
-              <span className="text-xs text-muted font-medium uppercase tracking-wider flex-shrink-0 mt-1">策略</span>
+              <span className="text-xs text-muted font-medium uppercase tracking-wider flex-shrink-0 mt-1">Strategy</span>
               <label className="flex items-center gap-1.5 text-sm cursor-pointer group mt-0.5">
                 <input
                   type="radio"
@@ -652,7 +652,7 @@ const ChatPage: React.FC = () => {
                   className="w-3.5 h-3.5 accent-cyan"
                 />
                 <span className={`transition-colors text-sm ${selectedStrategy === '' ? 'text-white font-medium' : 'text-secondary group-hover:text-white'}`}>
-                  通用分析
+                  General Analysis
                 </span>
               </label>
               {strategies.map((s) => (
@@ -692,7 +692,7 @@ const ChatPage: React.FC = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="例如：分析 600519 / 茅台现在适合买入吗？ (Enter 发送, Shift+Enter 换行)"
+              placeholder="E.g.: analyze 600519 / Is Maotai a buy now? (Enter to send, Shift+Enter for new line)"
               disabled={loading}
               rows={1}
               className="input-terminal flex-1 min-h-[44px] max-h-[200px] py-2.5 resize-none"
@@ -718,7 +718,7 @@ const ChatPage: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                 </svg>
               )}
-              发送
+              Send
             </button>
           </div>
         </div>

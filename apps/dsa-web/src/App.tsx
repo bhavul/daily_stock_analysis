@@ -9,7 +9,7 @@ import ChatPage from './pages/ChatPage';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import './App.css';
 
-// 侧边导航图标
+// Sidebar navigation icons
 const HomeIcon: React.FC<{ active?: boolean }> = ({active}) => (
     <svg className="w-6 h-6" fill={active ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
@@ -56,44 +56,44 @@ type DockItem = {
 const NAV_ITEMS: DockItem[] = [
     {
         key: 'home',
-        label: '首页',
+        label: 'Home',
         to: '/',
         icon: HomeIcon,
     },
     {
         key: 'chat',
-        label: '问股',
+        label: 'Ask Stock',
         to: '/chat',
         icon: ChatIcon,
     },
     {
         key: 'backtest',
-        label: '回测',
+        label: 'Backtest',
         to: '/backtest',
         icon: BacktestIcon,
     },
     {
         key: 'settings',
-        label: '设置',
+        label: 'Settings',
         to: '/settings',
         icon: SettingsIcon,
     },
 ];
 
-// Dock 导航栏
+// Dock navigation bar
 const DockNav: React.FC = () => {
     const {authEnabled, logout} = useAuth();
     return (
-        <aside className="dock-nav" aria-label="主导航">
+        <aside className="dock-nav" aria-label="Main navigation">
             <div className="dock-surface">
-                <NavLink to="/" className="dock-logo" title="首页" aria-label="首页">
+                <NavLink to="/" className="dock-logo" title="Home" aria-label="Home">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                               d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                     </svg>
                 </NavLink>
 
-                <nav className="dock-items" aria-label="页面">
+                <nav className="dock-items" aria-label="Pages">
                     {NAV_ITEMS.map((item) => {
                         const Icon = item.icon;
                         return (
@@ -115,8 +115,8 @@ const DockNav: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => logout()}
-                        title="退出登录"
-                        aria-label="退出登录"
+                        title="Log Out"
+                        aria-label="Log Out"
                         className="dock-item"
                     >
                         <LogoutIcon/>
@@ -144,13 +144,13 @@ const AppContent: React.FC = () => {
     if (loadError) {
         return (
             <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-base px-4">
-                <p className="text-sm text-red-400">无法连接到服务器，请检查后端是否正常运行。</p>
+                <p className="text-sm text-red-400">Unable to connect to the server. Please check if the backend is running.</p>
                 <button
                     type="button"
                     className="btn-primary"
                     onClick={() => void refreshStatus()}
                 >
-                    重试
+                    Retry
                 </button>
             </div>
         );

@@ -38,11 +38,11 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
     async (file: File) => {
       const ext = '.' + (file.name.split('.').pop() ?? '').toLowerCase();
       if (!ALLOWED_EXT.includes(ext)) {
-        setError('仅支持 JPG、PNG、WebP、GIF 格式');
+        setError('Only JPG, PNG, WebP, and GIF formats are supported');
         return;
       }
       if (file.size > MAX_SIZE) {
-        setError('图片不超过 5MB');
+        setError('Image must not exceed 5MB');
         return;
       }
 
@@ -55,9 +55,9 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
         const err = e && typeof e === 'object' ? e as { code?: string; response?: { data?: { message?: string }; status?: number } } : null;
         const resp = err?.response ?? null;
         const msg = resp?.data?.message ?? null;
-        let fallback = '识别失败，请重试';
-        if (resp?.status === 429) fallback = '请求过于频繁，请稍后再试';
-        else if (err?.code === 'ECONNABORTED') fallback = '请求超时，请检查网络后重试';
+        let fallback = 'Recognition failed, please try again';
+        if (resp?.status === 429) fallback = 'Too many requests, please try again later';
+        else if (err?.code === 'ECONNABORTED') fallback = 'Request timed out, please check your network and try again';
         setError(msg || fallback);
         setCodes([]);
       } finally {
@@ -103,7 +103,7 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
   const mergeToWatchlist = useCallback(async () => {
     if (codes.length === 0) return;
     if (!configVersion) {
-      setError('请先加载配置后再合并');
+      setError('Please load the configuration first before merging');
       return;
     }
     const current = parseCurrentList();
@@ -124,9 +124,9 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
     } catch (e) {
       if (e instanceof SystemConfigConflictError) {
         onMerged();
-        setError('配置已更新，请再次点击「合并到自选股」');
+        setError('Configuration has been updated, please click "Merge to Watchlist" again');
       } else {
-        setError(e instanceof Error ? e.message : '合并保存失败');
+        setError(e instanceof Error ? e.message : 'Merge and save failed');
       }
     } finally {
       setIsMerging(false);
@@ -135,9 +135,9 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
 
   return (
     <div className="rounded-xl border border-white/8 bg-elevated/40 p-4">
-      <p className="mb-2 text-sm font-medium text-white">从图片添加</p>
+      <p className="mb-2 text-sm font-medium text-white">Add from Image</p>
       <p className="mb-3 text-xs text-muted">
-        上传自选股截图，自动识别股票代码。需配置 Gemini、Anthropic 或 OpenAI API Key 方可使用。建议人工核对后再合并。
+        Upload a watchlist screenshot to automatically recognize stock codes. Requires Gemini, Anthropic, or OpenAI API Key. Please verify results manually before merging.
       </p>
 
       <div
@@ -158,10 +158,10 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
           disabled={disabled || isExtracting}
         />
         {isExtracting ? (
-          <span className="text-sm text-secondary">识别中...</span>
+          <span className="text-sm text-secondary">Recognizing...</span>
         ) : (
           <span className="text-sm text-secondary">
-            拖拽或点击上传图片（JPG/PNG/WebP，≤5MB）。大图识别约需 30–60 秒
+            Drag or click to upload image (JPG/PNG/WebP, max 5MB). Large images may take 30-60 seconds
           </span>
         )}
       </div>
@@ -175,9 +175,9 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
       {codes.length > 0 ? (
         <div className="space-y-2">
           <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-xs text-amber-400">
-            ⚠️ 建议人工逐条核对后再合并，识别结果可能有误
+            Warning: Please verify each item manually before merging, as recognition results may contain errors
           </p>
-          <p className="text-xs text-secondary">识别结果（可删除不需要的项）：</p>
+          <p className="text-xs text-secondary">Recognition results (you can remove unwanted items):</p>
           <div className="flex flex-wrap gap-2">
             {codes.map((code) => (
               <span
@@ -202,7 +202,7 @@ export const ImageStockExtractor: React.FC<ImageStockExtractorProps> = ({
             onClick={() => void mergeToWatchlist()}
             disabled={disabled || isMerging}
           >
-            {isMerging ? '保存中...' : '合并到自选股'}
+            {isMerging ? 'Saving...' : 'Merge to Watchlist'}
           </button>
         </div>
       ) : null}

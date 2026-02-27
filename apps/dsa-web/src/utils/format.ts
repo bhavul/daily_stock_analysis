@@ -3,7 +3,7 @@ export const formatDateTime = (value?: string): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -17,7 +17,7 @@ export const formatDate = (value?: string): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -39,7 +39,7 @@ export const getRecentStartDate = (days: number): string => {
 
 export const formatReportType = (value?: string): string => {
   if (!value) return '—';
-  if (value === 'simple') return '普通';
-  if (value === 'detailed') return '标准';
+  if (value === 'simple') return 'Simple';
+  if (value === 'detailed') return 'Detailed';
   return value;
 };

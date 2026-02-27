@@ -1,9 +1,9 @@
-# LiteLLM Proxy 示例配置
-# 复制为 litellm_config.yaml 并填入环境变量
-# 启动: litellm --config litellm_config.yaml
+# LiteLLM Proxy example configuration
+# Copy as litellm_config.yaml and fill in environment variables
+# Start: litellm --config litellm_config.yaml
 
 litellm_settings:
-  drop_params: true  # 关键：删除非标字段，防止 OpenAI 官方报错
+  drop_params: true  # Important: drop non-standard fields to prevent OpenAI official API errors
 
 model_list:
   - model_name: gemini/gemini-3-pro-preview

@@ -104,7 +104,7 @@ export const systemConfigApi = {
         if (status === 400) {
           const validationError = toCamelCase<SystemConfigValidationErrorResponse>(payloadData ?? {});
           throw new SystemConfigValidationError(
-            validationError.message || '配置校验失败',
+            validationError.message || 'Configuration validation failed',
             validationError.issues || [],
           );
         }
@@ -112,13 +112,13 @@ export const systemConfigApi = {
         if (status === 409) {
           const conflict = toCamelCase<SystemConfigConflictResponse>(payloadData ?? {});
           throw new SystemConfigConflictError(
-            conflict.message || '配置版本冲突',
+            conflict.message || 'Configuration version conflict',
             conflict.currentConfigVersion,
           );
         }
       }
 
-      throw new Error(extractApiMessage(error, '更新系统配置失败'));
+      throw new Error(extractApiMessage(error, 'Failed to update system configuration'));
     }
   },
 };

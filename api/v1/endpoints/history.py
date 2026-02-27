@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-历史记录接口
+History Endpoints
 ===================================
 
-职责：
-1. 提供 GET /api/v1/history 历史列表查询接口
-2. 提供 GET /api/v1/history/{query_id} 历史详情查询接口
+Responsibilities:
+1. Provide GET /api/v1/history for querying the history list
+2. Provide GET /api/v1/history/{query_id} for querying history details
 """
 
 import logging
@@ -39,40 +39,40 @@ router = APIRouter()
     "",
     response_model=HistoryListResponse,
     responses={
-        200: {"description": "历史记录列表"},
-        500: {"description": "服务器错误", "model": ErrorResponse},
+        200: {"description": "History record list"},
+        500: {"description": "Server error", "model": ErrorResponse},
     },
-    summary="获取历史分析列表",
-    description="分页获取历史分析记录摘要，支持按股票代码和日期范围筛选"
+    summary="Get historical analysis list",
+    description="Get paginated historical analysis record summaries with optional filtering by stock code and date range"
 )
 def get_history_list(
-    stock_code: Optional[str] = Query(None, description="股票代码筛选"),
-    start_date: Optional[str] = Query(None, description="开始日期 (YYYY-MM-DD)"),
-    end_date: Optional[str] = Query(None, description="结束日期 (YYYY-MM-DD)"),
-    page: int = Query(1, ge=1, description="页码（从 1 开始）"),
-    limit: int = Query(20, ge=1, le=100, description="每页数量"),
+    stock_code: Optional[str] = Query(None, description="Stock code filter"),
+    start_date: Optional[str] = Query(None, description="Start date (YYYY-MM-DD)"),
+    end_date: Optional[str] = Query(None, description="End date (YYYY-MM-DD)"),
+    page: int = Query(1, ge=1, description="Page number (starting from 1)"),
+    limit: int = Query(20, ge=1, le=100, description="Items per page"),
     db_manager: DatabaseManager = Depends(get_database_manager)
 ) -> HistoryListResponse:
     """
-    获取历史分析列表
-    
-    分页获取历史分析记录摘要，支持按股票代码和日期范围筛选
-    
+    Get historical analysis list
+
+    Get paginated historical analysis record summaries with optional filtering by stock code and date range
+
     Args:
-        stock_code: 股票代码筛选
-        start_date: 开始日期
-        end_date: 结束日期
-        page: 页码
-        limit: 每页数量
-        db_manager: 数据库管理器依赖
-        
+        stock_code: Stock code filter
+        start_date: Start date
+        end_date: End date
+        page: Page number
+        limit: Items per page
+        db_manager: Database manager dependency
+
     Returns:
-        HistoryListResponse: 历史记录列表
+        HistoryListResponse: History record list
     """
     try:
         service = HistoryService(db_manager)
-        
-        # 使用 def 而非 async def，FastAPI 自动在线程池中执行
+
+        # Using def instead of async def; FastAPI automatically runs it in a thread pool
         result = service.get_history_list(
             stock_code=stock_code,
             start_date=start_date,
@@ -80,8 +80,8 @@ def get_history_list(
             page=page,
             limit=limit
         )
-        
-        # 转换为响应模型
+
+        # Convert to response model
         items = [
             HistoryItem(
                 id=item.get("id"),
@@ -95,21 +95,21 @@ def get_history_list(
             )
             for item in result.get("items", [])
         ]
-        
+
         return HistoryListResponse(
             total=result.get("total", 0),
             page=page,
             limit=limit,
             items=items
         )
-        
+
     except Exception as e:
-        logger.error(f"查询历史列表失败: {e}", exc_info=True)
+        logger.error(f"Failed to query history list: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
             detail={
                 "error": "internal_error",
-                "message": f"查询历史列表失败: {str(e)}"
+                "message": f"Failed to query history list: {str(e)}"
             }
         )
 
@@ -118,66 +118,66 @@ def get_history_list(
     "/{record_id}",
     response_model=AnalysisReport,
     responses={
-        200: {"description": "报告详情"},
-        404: {"description": "报告不存在", "model": ErrorResponse},
-        500: {"description": "服务器错误", "model": ErrorResponse},
+        200: {"description": "Report details"},
+        404: {"description": "Report not found", "model": ErrorResponse},
+        500: {"description": "Server error", "model": ErrorResponse},
     },
-    summary="获取历史报告详情",
-    description="根据分析历史记录 ID 获取完整的历史分析报告"
+    summary="Get historical report details",
+    description="Get the complete historical analysis report by analysis history record ID"
 )
 def get_history_detail(
     record_id: int,
     db_manager: DatabaseManager = Depends(get_database_manager)
 ) -> AnalysisReport:
     """
-    获取历史报告详情
-    
-    根据分析历史记录主键 ID 获取完整的历史分析报告。
-    使用 ID 而非 query_id，因为 query_id 在批量分析时可能重复。
-    
+    Get historical report details
+
+    Get the complete historical analysis report by the analysis history record primary key ID.
+    Uses ID instead of query_id because query_id may be duplicated in batch analysis.
+
     Args:
-        record_id: 分析历史记录主键 ID
-        db_manager: 数据库管理器依赖
-        
+        record_id: Analysis history record primary key ID
+        db_manager: Database manager dependency
+
     Returns:
-        AnalysisReport: 完整分析报告
-        
+        AnalysisReport: Complete analysis report
+
     Raises:
-        HTTPException: 404 - 报告不存在
+        HTTPException: 404 - Report not found
     """
     try:
         service = HistoryService(db_manager)
-        
-        # 使用 def 而非 async def，FastAPI 自动在线程池中执行
+
+        # Using def instead of async def; FastAPI automatically runs it in a thread pool
         result = service.get_history_detail_by_id(record_id)
-        
+
         if result is None:
             raise HTTPException(
                 status_code=404,
                 detail={
                     "error": "not_found",
-                    "message": f"未找到 id={record_id} 的分析记录"
+                    "message": f"No analysis record found with id={record_id}"
                 }
             )
-        
-        # 从 context_snapshot 中提取价格信息
+
+        # Extract price info from context_snapshot
         current_price = None
         change_pct = None
         context_snapshot = result.get("context_snapshot")
         if context_snapshot and isinstance(context_snapshot, dict):
-            # 尝试从 enhanced_context.realtime 获取
+            # Try to get from enhanced_context.realtime
             enhanced_context = context_snapshot.get("enhanced_context") or {}
             realtime = enhanced_context.get("realtime") or {}
             current_price = realtime.get("price")
             change_pct = realtime.get("change_pct") or realtime.get("change_60d")
-            
-            # 也尝试从 realtime_quote_raw 获取
+
+            # Also try to get from realtime_quote_raw
             if current_price is None:
                 realtime_quote_raw = context_snapshot.get("realtime_quote_raw") or {}
                 current_price = realtime_quote_raw.get("price")
                 change_pct = change_pct or realtime_quote_raw.get("change_pct") or realtime_quote_raw.get("pct_chg")
-        
-        # 构建响应模型
+
+        # Build response model
         meta = ReportMeta(
             id=result.get("id"),
             query_id=result.get("query_id", ""),
@@ -188,7 +188,7 @@ def get_history_detail(
             current_price=current_price,
             change_pct=change_pct
         )
-        
+
         summary = ReportSummary(
             analysis_summary=result.get("analysis_summary"),
             operation_advice=result.get("operation_advice"),
@@ -196,36 +196,36 @@ def get_history_detail(
             sentiment_score=result.get("sentiment_score"),
             sentiment_label=result.get("sentiment_label")
         )
-        
+
         strategy = ReportStrategy(
             ideal_buy=result.get("ideal_buy"),
             secondary_buy=result.get("secondary_buy"),
             stop_loss=result.get("stop_loss"),
             take_profit=result.get("take_profit")
         )
-        
+
         details = ReportDetails(
             news_content=result.get("news_content"),
             raw_result=result.get("raw_result"),
             context_snapshot=result.get("context_snapshot")
         )
-        
+
         return AnalysisReport(
             meta=meta,
             summary=summary,
             strategy=strategy,
             details=details
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"查询历史详情失败: {e}", exc_info=True)
+        logger.error(f"Failed to query history details: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
             detail={
                 "error": "internal_error",
-                "message": f"查询历史详情失败: {str(e)}"
+                "message": f"Failed to query history details: {str(e)}"
             }
         )
 
@@ -234,30 +234,30 @@ def get_history_detail(
     "/{record_id}/news",
     response_model=NewsIntelResponse,
     responses={
-        200: {"description": "新闻情报列表"},
-        500: {"description": "服务器错误", "model": ErrorResponse},
+        200: {"description": "News intelligence list"},
+        500: {"description": "Server error", "model": ErrorResponse},
     },
-    summary="获取历史报告关联新闻",
-    description="根据分析历史记录 ID 获取关联的新闻情报列表（为空也返回 200）"
+    summary="Get news associated with a historical report",
+    description="Get the list of news intelligence associated with an analysis history record ID (returns 200 even if empty)"
 )
 def get_history_news(
     record_id: int,
-    limit: int = Query(20, ge=1, le=100, description="返回数量限制"),
+    limit: int = Query(20, ge=1, le=100, description="Result count limit"),
     db_manager: DatabaseManager = Depends(get_database_manager)
 ) -> NewsIntelResponse:
     """
-    获取历史报告关联新闻
+    Get news associated with a historical report
 
-    根据分析历史记录 ID 获取关联的新闻情报列表。
-    在内部完成 record_id → query_id 的解析。
+    Get the list of news intelligence associated with an analysis history record ID.
+    Internally resolves record_id to query_id.
 
     Args:
-        record_id: 分析历史记录主键 ID
-        limit: 返回数量限制
-        db_manager: 数据库管理器依赖
+        record_id: Analysis history record primary key ID
+        limit: Result count limit
+        db_manager: Database manager dependency
 
     Returns:
-        NewsIntelResponse: 新闻情报列表
+        NewsIntelResponse: News intelligence list
     """
     try:
         service = HistoryService(db_manager)
@@ -278,11 +278,11 @@ def get_history_news(
         )
 
     except Exception as e:
-        logger.error(f"查询新闻情报失败: {e}", exc_info=True)
+        logger.error(f"Failed to query news intelligence: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
             detail={
                 "error": "internal_error",
-                "message": f"查询新闻情报失败: {str(e)}"
+                "message": f"Failed to query news intelligence: {str(e)}"
             }
         )

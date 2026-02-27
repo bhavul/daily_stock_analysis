@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-服务层模块初始化
+Service Layer Module Initialization
 ===================================
 
-职责：
-1. 导出所有服务类
+Responsibilities:
+1. Export all service classes
 """
 
 from src.services.analysis_service import AnalysisService

@@ -1,69 +1,69 @@
-# LiteLLM Proxy 接入指南
+# LiteLLM Proxy Integration Guide
 
-通过 LiteLLM Proxy 可在单一 OpenAI 兼容接口后统一路由 Gemini、DeepSeek、Claude 等模型，并自动处理 Reasoning 模型（Gemini 3 等）的 `thought_signature` 透传，避免多轮工具调用 400 错误。
+Through LiteLLM Proxy, you can unify routing of Gemini, DeepSeek, Claude and other models behind a single OpenAI-compatible interface, with automatic handling of Reasoning model (Gemini 3, etc.) `thought_signature` passthrough, avoiding 400 errors in multi-turn tool calls.
 
-## 适用场景
+## Use Cases
 
-- 同时使用多个模型，通过一个 Base URL 切换
-- 通过代理访问 Gemini 3 等 Reasoning 模型，避免 400 错误
-- 本地开发时统一管理各厂商 API Key
+- Use multiple models simultaneously, switching via a single Base URL
+- Access Reasoning models like Gemini 3 via proxy to avoid 400 errors
+- Centrally manage various vendor API Keys during local development
 
-## 安装
+## Installation
 
 ```bash
 pip install 'litellm[proxy]'
 ```
 
-或使用 Docker：
+Or use Docker:
 
 ```bash
 docker run -p 4000:4000 ghcr.io/berriai/litellm:main-latest --config /path/to/litellm_config.yaml
 ```
 
-## 配置与启动
+## Configuration & Startup
 
-1. 复制示例配置到项目根目录：
+1. Copy the example configuration to the project root:
 
    ```bash
    cp litellm_config.yaml.example litellm_config.yaml
    ```
 
-2. 编辑 `litellm_config.yaml`，填入各厂商 API Key 对应的环境变量名（如 `os.environ/GEMINI_API_KEY`），并确保这些环境变量在启动 LiteLLM 时已设置。
+2. Edit `litellm_config.yaml`, fill in the environment variable names corresponding to each vendor's API Key (e.g., `os.environ/GEMINI_API_KEY`), and ensure these environment variables are set when starting LiteLLM.
 
-3. 启动 LiteLLM Proxy：
+3. Start LiteLLM Proxy:
 
    ```bash
    litellm --config litellm_config.yaml
    ```
 
-   默认监听 `http://localhost:4000`。
+   Listens on `http://localhost:4000` by default.
 
-## 项目侧 .env 配置
+## Project-side .env Configuration
 
-在项目 `.env` 中配置以下变量，使本系统通过 LiteLLM Proxy 访问模型：
+Configure the following variables in the project `.env` to access models through LiteLLM Proxy:
 
 ```bash
-# 【方案五】使用 LiteLLM Proxy
+# [Option 5] Using LiteLLM Proxy
 OPENAI_BASE_URL=http://localhost:4000/v1
-OPENAI_API_KEY=sk-litellm-proxy-local   # 22 字符，满足项目校验 (>=8)；无认证时可用此值
+OPENAI_API_KEY=sk-litellm-proxy-local   # 22 characters, meets project validation (>=8); can use this value without authentication
 OPENAI_MODEL=gemini/gemini-3-pro-preview
 ```
 
-### 关键警告
+### Critical Warning
 
-**必须清空或注释以下变量**，否则系统优先走原生 SDK，绕过 LiteLLM Proxy：
+**You must clear or comment out the following variables**, otherwise the system will prioritize the native SDK and bypass LiteLLM Proxy:
 
-- `AIHUBMIX_KEY` — 若配置，`openai_base_url` 会默认指向 aihubmix，覆盖 LiteLLM
-- `GEMINI_API_KEY` — 若配置，`LLMToolAdapter` 优先使用 Gemini 原生 SDK
-- `ANTHROPIC_API_KEY` — 若配置，会优先使用 Anthropic 原生 SDK
+- `AIHUBMIX_KEY` -- If configured, `openai_base_url` will default to aihubmix, overriding LiteLLM
+- `GEMINI_API_KEY` -- If configured, `LLMToolAdapter` will prioritize the Gemini native SDK
+- `ANTHROPIC_API_KEY` -- If configured, will prioritize the Anthropic native SDK
 
-系统 Provider 优先级为：**Gemini > Anthropic > OpenAI 兼容**。使用 LiteLLM Proxy 时，仅保留 `OPENAI_BASE_URL` + `OPENAI_API_KEY` + `OPENAI_MODEL`，确保请求走 `_call_openai` 路径。
+The system Provider priority is: **Gemini > Anthropic > OpenAI-compatible**. When using LiteLLM Proxy, only keep `OPENAI_BASE_URL` + `OPENAI_API_KEY` + `OPENAI_MODEL` to ensure requests go through the `_call_openai` path.
 
-## 模型名格式
+## Model Name Format
 
-LiteLLM 使用 `{provider}/{model}` 格式，例如：
+LiteLLM uses the `{provider}/{model}` format, for example:
 
-| 模型           | OPENAI_MODEL 值              |
+| Model           | OPENAI_MODEL Value              |
 |----------------|-----------------------------|
 | Gemini 3 Pro   | `gemini/gemini-3-pro-preview` |
 | Gemini 3 Flash | `gemini/gemini-3-flash-preview` |
@@ -71,34 +71,34 @@ LiteLLM 使用 `{provider}/{model}` 格式，例如：
 | DeepSeek R1    | `deepseek/deepseek-r1`       |
 | OpenAI GPT-4o  | `openai/gpt-4o`             |
 
-`litellm_config.yaml` 中的 `model_name` 需与 `.env` 中 `OPENAI_MODEL` 一致。
+The `model_name` in `litellm_config.yaml` must match `OPENAI_MODEL` in `.env`.
 
-## OPENAI_API_KEY 说明
+## OPENAI_API_KEY Notes
 
-- 项目要求 API Key 长度 `>= 8`（满足 LiteLLM 本地开发常用短 Key）
-- 无认证模式：可使用 `sk-litellm-proxy-local`（22 字符）
-- 有认证模式：在 LiteLLM 配置中设置 `master_key`，项目 `.env` 中 `OPENAI_API_KEY` 填该值
+- The project requires API Key length `>= 8` (meets LiteLLM's common short Keys for local development)
+- No-authentication mode: Use `sk-litellm-proxy-local` (22 characters)
+- With-authentication mode: Set `master_key` in LiteLLM configuration, fill that value as `OPENAI_API_KEY` in the project `.env`
 
-## 常见问题
+## FAQ
 
-### 端口冲突
+### Port Conflict
 
-默认 4000 端口被占用时，可指定：
+If the default port 4000 is occupied, specify an alternative:
 
 ```bash
 litellm --config litellm_config.yaml --port 4001
 ```
 
-项目 `.env` 中 `OPENAI_BASE_URL` 需对应修改为 `http://localhost:4001/v1`。
+Update `OPENAI_BASE_URL` in the project `.env` accordingly to `http://localhost:4001/v1`.
 
-### 400 错误（多轮工具调用）
+### 400 Error (Multi-turn Tool Calls)
 
-若仍出现 400，请确认：
+If 400 errors persist, verify:
 
-1. 项目已应用 Agent Reasoning 400 修复（`thought_signature` 透传）
-2. `litellm_config.yaml` 中已设置 `litellm_settings.drop_params: true`
-3. 未同时配置 `GEMINI_API_KEY` 等原生 Key，否则请求不会经过 LiteLLM
+1. The project has the Agent Reasoning 400 fix applied (`thought_signature` passthrough)
+2. `litellm_settings.drop_params: true` is set in `litellm_config.yaml`
+3. Native keys like `GEMINI_API_KEY` are not configured simultaneously, otherwise requests won't go through LiteLLM
 
-### 网络与 Docker
+### Networking & Docker
 
-LiteLLM 与项目同机时使用 `localhost`；若 LiteLLM 在 Docker 中、项目在宿主机，使用 `http://localhost:4000/v1`；若项目也在 Docker，使用 `http://host.docker.internal:4000/v1` 或 Docker 网络内服务名。
+When LiteLLM and the project are on the same machine, use `localhost`; if LiteLLM is in Docker and the project is on the host, use `http://localhost:4000/v1`; if the project is also in Docker, use `http://host.docker.internal:4000/v1` or the Docker network service name.

@@ -1,221 +1,221 @@
-# ❓ 常见问题解答 (FAQ)
+# Frequently Asked Questions (FAQ)
 
-本文档整理了用户在使用过程中遇到的常见问题及解决方案。
+This document compiles common problems and solutions encountered by users.
 
 ---
 
-## 📊 数据相关
+## Data Related
 
-### Q1: 美股代码（如 AMD, AAPL）分析时价格显示不正确？
+### Q1: US stock codes (e.g., AMD, AAPL) show incorrect prices during analysis?
 
-**现象**：输入美股代码后，显示的价格明显不对（如 AMD 显示 7.33 元），或被误识别为 A 股。
+**Symptom**: After entering a US stock code, the displayed price is clearly wrong (e.g., AMD showing 7.33 yuan), or being misidentified as an A-share stock.
 
-**原因**：早期版本代码匹配逻辑优先尝试国内 A 股规则，导致代码冲突。
+**Cause**: Earlier versions' code matching logic prioritized domestic A-share rules, causing code conflicts.
 
-**解决方案**：
-1. 已在 v2.3.0 修复，系统现在支持美股代码自动识别
-2. 如仍有问题，可在 `.env` 中设置：
+**Solution**:
+1. Fixed in v2.3.0, the system now supports automatic US stock code recognition
+2. If issues persist, set in `.env`:
    ```bash
    YFINANCE_PRIORITY=0
    ```
-   这将优先使用 Yahoo Finance 数据源获取美股数据
+   This will prioritize Yahoo Finance as the data source for US stock data
 
-> 📌 相关 Issue: [#153](https://github.com/ZhuLinsen/daily_stock_analysis/issues/153)
+> Related Issue: [#153](https://github.com/ZhuLinsen/daily_stock_analysis/issues/153)
 
 ---
 
-### Q2: 报告中"量比"字段显示为空或 N/A？
+### Q2: "Volume Ratio" field in the report shows empty or N/A?
 
-**现象**：分析报告中量比数据缺失，影响 AI 对缩放量的判断。
+**Symptom**: Volume ratio data is missing in the analysis report, affecting AI's judgment of volume changes.
 
-**原因**：默认的某些实时行情源（如新浪接口）不提供量比字段。
+**Cause**: Some default real-time quote sources (e.g., Sina interface) do not provide the volume ratio field.
 
-**解决方案**：
-1. 已在 v2.3.0 修复，腾讯接口现已支持量比解析
-2. 推荐配置实时行情源优先级：
+**Solution**:
+1. Fixed in v2.3.0, the Tencent interface now supports volume ratio parsing
+2. Recommended real-time quote source priority configuration:
    ```bash
    REALTIME_SOURCE_PRIORITY=tencent,akshare_sina,efinance,akshare_em
    ```
-3. 系统已内置 5 日均量计算作为兜底逻辑
+3. The system has built-in 5-day average volume calculation as a fallback
 
-> 📌 相关 Issue: [#155](https://github.com/ZhuLinsen/daily_stock_analysis/issues/155)
-
----
-
-### Q3: Tushare 获取数据失败，提示 Token 不对？
-
-**现象**：日志显示 `Tushare 获取数据失败: 您的token不对，请确认`
-
-**解决方案**：
-1. **无 Tushare 账号**：无需配置 `TUSHARE_TOKEN`，系统会自动使用免费数据源（AkShare、Efinance）
-2. **有 Tushare 账号**：确认 Token 是否正确，可在 [Tushare Pro](https://tushare.pro/weborder/#/login?reg=834638 ) 个人中心查看
-3. 本项目所有核心功能均可在无 Tushare 的情况下正常运行
+> Related Issue: [#155](https://github.com/ZhuLinsen/daily_stock_analysis/issues/155)
 
 ---
 
-### Q4: 数据获取被限流或返回为空？
+### Q3: Tushare data fetch failed, saying Token is incorrect?
 
-**现象**：日志显示 `熔断器触发` 或数据返回 `None`
+**Symptom**: Logs show `Tushare data fetch failed: Your token is incorrect, please verify`
 
-**原因**：免费数据源（东方财富、新浪等）有反爬机制，短时间大量请求会被限流。
-
-**解决方案**：
-1. 系统已内置多数据源自动切换和熔断保护
-2. 减少自选股数量，或增加请求间隔
-3. 避免频繁手动触发分析
+**Solution**:
+1. **No Tushare account**: No need to configure `TUSHARE_TOKEN`, the system will automatically use free data sources (AkShare, Efinance)
+2. **Have Tushare account**: Verify if the Token is correct, check in [Tushare Pro](https://tushare.pro/weborder/#/login?reg=834638) personal center
+3. All core features of this project work normally without Tushare
 
 ---
 
-## ⚙️ 配置相关
+### Q4: Data fetch being rate-limited or returning empty?
 
-### Q5: GitHub Actions 运行失败，提示找不到环境变量？
+**Symptom**: Logs show `Circuit breaker triggered` or data returns `None`
 
-**现象**：Actions 日志显示 `GEMINI_API_KEY` 或 `STOCK_LIST` 未定义
+**Cause**: Free data sources (Eastmoney, Sina, etc.) have anti-scraping mechanisms; too many requests in a short time will be rate-limited.
 
-**原因**：GitHub 区分 `Secrets`（加密）和 `Variables`（普通变量），配置位置不对会导致读取失败。
+**Solution**:
+1. The system has built-in multi-source auto-switching and circuit breaker protection
+2. Reduce the number of watchlist stocks, or increase request intervals
+3. Avoid triggering analysis manually too frequently
 
-**解决方案**：
-1. 进入仓库 `Settings` → `Secrets and variables` → `Actions`
-2. **Secrets**（点击 `New repository secret`）：存放敏感信息
+---
+
+## Configuration Related
+
+### Q5: GitHub Actions run failed, saying environment variable not found?
+
+**Symptom**: Actions logs show `GEMINI_API_KEY` or `STOCK_LIST` is undefined
+
+**Cause**: GitHub distinguishes between `Secrets` (encrypted) and `Variables` (plain variables), incorrect placement leads to read failures.
+
+**Solution**:
+1. Go to repository `Settings` -> `Secrets and variables` -> `Actions`
+2. **Secrets** (click `New repository secret`): Store sensitive information
    - `GEMINI_API_KEY`
    - `OPENAI_API_KEY`
    - `TELEGRAM_BOT_TOKEN`
-   - 各类 Webhook URL
-3. **Variables**（点击 `Variables` 标签）：存放非敏感配置
+   - Various Webhook URLs
+3. **Variables** (click `Variables` tab): Store non-sensitive configuration
    - `STOCK_LIST`
    - `GEMINI_MODEL`
    - `REPORT_TYPE`
 
 ---
 
-### Q6: 修改 .env 文件后配置没有生效？
+### Q6: Configuration changes not taking effect after modifying .env file?
 
-**解决方案**：
-1. 确保 `.env` 文件位于项目根目录
-2. **Docker 部署**：修改后需重启容器
+**Solution**:
+1. Ensure `.env` file is in the project root directory
+2. **Docker deployment**: Restart the container after modification
    ```bash
    docker-compose down && docker-compose up -d
    ```
-3. **GitHub Actions**：`.env` 文件不生效，必须在 Secrets/Variables 中配置
-4. 检查是否有多个 `.env` 文件（如 `.env.local`）导致覆盖
+3. **GitHub Actions**: `.env` file doesn't take effect, must configure in Secrets/Variables
+4. Check if there are multiple `.env` files (e.g., `.env.local`) causing overrides
 
 ---
 
-### Q7: 如何配置代理访问 Gemini/OpenAI API？
+### Q7: How to configure proxy to access Gemini/OpenAI API?
 
-**解决方案**：
+**Solution**:
 
-在 `.env` 中配置：
+Configure in `.env`:
 ```bash
 USE_PROXY=true
 PROXY_HOST=127.0.0.1
 PROXY_PORT=10809
 ```
 
-> ⚠️ 注意：代理配置仅对本地运行生效，GitHub Actions 环境无需配置代理。
+> Note: Proxy configuration only applies to local runs, GitHub Actions environment does not need proxy configuration.
 
 ---
 
-## 📱 推送相关
+## Push Notification Related
 
-### Q8: 机器人推送失败，提示消息过长？
+### Q8: Bot push failed, saying message too long?
 
-**现象**：分析成功但未收到推送，日志显示 400 错误或 `Message too long`
+**Symptom**: Analysis succeeded but no push received, logs show 400 error or `Message too long`
 
-**原因**：不同平台消息长度限制不同：
-- 企业微信：4KB
-- 飞书：20KB
-- 钉钉：20KB
+**Cause**: Different platforms have different message length limits:
+- WeChat Work: 4KB
+- Feishu: 20KB
+- DingTalk: 20KB
 
-**解决方案**：
-1. **自动分块**：最新版本已实现长消息自动切割
-2. **单股推送模式**：设置 `SINGLE_STOCK_NOTIFY=true`，每分析完一只股票立即推送
-3. **精简报告**：设置 `REPORT_TYPE=simple` 使用精简格式
-
----
-
-### Q9: Telegram 推送收不到消息？
-
-**解决方案**：
-1. 确认 `TELEGRAM_BOT_TOKEN` 和 `TELEGRAM_CHAT_ID` 都已配置
-2. 获取 Chat ID 方法：
-   - 给 Bot 发送任意消息
-   - 访问 `https://api.telegram.org/bot<TOKEN>/getUpdates`
-   - 在返回的 JSON 中找到 `chat.id`
-3. 确保 Bot 已被添加到目标群组（如果是群聊）
-4. 本地运行时需要能访问 Telegram API（可能需要代理）
+**Solution**:
+1. **Auto-chunking**: Latest version already implements automatic long message splitting
+2. **Single stock push mode**: Set `SINGLE_STOCK_NOTIFY=true`, pushes immediately after each stock analysis
+3. **Brief report**: Set `REPORT_TYPE=simple` to use compact format
 
 ---
 
-### Q10: 企业微信 Markdown 格式显示不正常？
+### Q9: Telegram push not receiving messages?
 
-**解决方案**：
-1. 企业微信对 Markdown 支持有限，可尝试设置：
+**Solution**:
+1. Confirm both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are configured
+2. How to get Chat ID:
+   - Send any message to the Bot
+   - Visit `https://api.telegram.org/bot<TOKEN>/getUpdates`
+   - Find `chat.id` in the returned JSON
+3. Ensure the Bot has been added to the target group (if using group chat)
+4. When running locally, you need to be able to access the Telegram API (may need proxy)
+
+---
+
+### Q10: WeChat Work Markdown format not displaying correctly?
+
+**Solution**:
+1. WeChat Work has limited Markdown support, try setting:
    ```bash
    WECHAT_MSG_TYPE=text
    ```
-2. 这将发送纯文本格式的消息
+2. This will send messages in plain text format
 
 ---
 
-## 🤖 AI 模型相关
+## AI Model Related
 
-### Q11: Gemini API 返回 429 错误（请求过多）？
+### Q11: Gemini API returns 429 error (too many requests)?
 
-**现象**：日志显示 `Resource has been exhausted` 或 `429 Too Many Requests`
+**Symptom**: Logs show `Resource has been exhausted` or `429 Too Many Requests`
 
-**解决方案**：
-1. Gemini 免费版有速率限制（约 15 RPM）
-2. 减少同时分析的股票数量
-3. 增加请求延迟：
+**Solution**:
+1. Gemini free tier has rate limits (approximately 15 RPM)
+2. Reduce the number of stocks being analyzed simultaneously
+3. Increase request delay:
    ```bash
    GEMINI_REQUEST_DELAY=5
    ANALYSIS_DELAY=10
    ```
-4. 或切换到 OpenAI 兼容 API 作为备选
+4. Or switch to OpenAI-compatible API as an alternative
 
 ---
 
-### Q12: 如何使用 DeepSeek 等国产模型？
+### Q12: How to use Chinese domestic models like DeepSeek?
 
-**配置方法**：
+**Configuration method**:
 
 ```bash
-# 不需要配置 GEMINI_API_KEY
+# No need to configure GEMINI_API_KEY
 OPENAI_API_KEY=sk-xxxxxxxx
 OPENAI_BASE_URL=https://api.deepseek.com/v1
 OPENAI_MODEL=deepseek-chat
-# 思考模式：deepseek-reasoner、deepseek-r1、qwq 等自动识别；deepseek-chat 系统按模型名自动启用
+# Thinking mode: deepseek-reasoner, deepseek-r1, qwq etc. auto-detected; deepseek-chat enabled by model name
 ```
 
-支持的模型服务：
+Supported model services:
 - DeepSeek: `https://api.deepseek.com/v1`
-- 通义千问: `https://dashscope.aliyuncs.com/compatible-mode/v1`
+- Qwen (Tongyi Qianwen): `https://dashscope.aliyuncs.com/compatible-mode/v1`
 - Moonshot: `https://api.moonshot.cn/v1`
 
 ---
 
-## 🐳 Docker 相关
+## Docker Related
 
-### Q13: Docker 容器启动后立即退出？
+### Q13: Docker container exits immediately after starting?
 
-**解决方案**：
-1. 查看容器日志：
+**Solution**:
+1. View container logs:
    ```bash
    docker logs <container_id>
    ```
-2. 常见原因：
-   - 环境变量未正确配置
-   - `.env` 文件格式错误（如有多余空格）
-   - 依赖包版本冲突
+2. Common causes:
+   - Environment variables not configured correctly
+   - `.env` file format errors (e.g., extra spaces)
+   - Dependency version conflicts
 
 ---
 
-### Q14: Docker 中 API 服务无法访问？
+### Q14: API service inaccessible in Docker?
 
-**解决方案**：
-1. 确保启动命令包含 `--host 0.0.0.0`（不能是 127.0.0.1）
-2. 检查端口映射是否正确：
+**Solution**:
+1. Ensure the startup command includes `--host 0.0.0.0` (not 127.0.0.1)
+2. Check if port mapping is correct:
    ```yaml
    ports:
      - "8000:8000"
@@ -223,59 +223,59 @@ OPENAI_MODEL=deepseek-chat
 
 ---
 
-### Q14.1: Docker 中网络/DNS 解析失败（如 api.tushare.pro、searchapi.eastmoney.com 无法解析）？
+### Q14.1: Network/DNS resolution failure in Docker (e.g., api.tushare.pro, searchapi.eastmoney.com unresolvable)?
 
-**现象**：日志显示 `Temporary failure in name resolution` 或 `NameResolutionError`，股票数据 API 和大模型 API 均无法访问。
+**Symptom**: Logs show `Temporary failure in name resolution` or `NameResolutionError`, both stock data API and LLM API are inaccessible.
 
-**原因**：自定义 bridge 网络下，容器使用 Docker 内置 DNS，在旁路由、特定网络环境时可能解析失败。
+**Cause**: Under custom bridge network, the container uses Docker's built-in DNS, which may fail to resolve in bypass router or specific network environments.
 
-**解决方案**（按优先级尝试）：
+**Solution** (try in order of priority):
 
-1. **显式配置 DNS**：在 `docker/docker-compose.yml` 的 `x-common` 下添加：
+1. **Explicitly configure DNS**: Add the following under `x-common` in `docker/docker-compose.yml`:
    ```yaml
    dns:
      - 223.5.5.5
      - 119.29.29.29
      - 8.8.8.8
    ```
-   然后执行 `docker-compose down` 和 `docker-compose up -d --force-recreate` 重新创建容器。
+   Then run `docker-compose down` and `docker-compose up -d --force-recreate` to recreate containers.
 
-2. **改用 host 网络模式**：若上述仍无效，可在 `server` 服务下添加 `network_mode: host`，并移除 `ports` 映射。使用 host 模式时，`ports` 无效，**端口由 `command` 中的 `--port` 指定**。若宿主机默认端口已占用，可修改为其他端口（如 `.env` 中设置 `API_PORT=8080`），访问对应 `http://localhost:8080`。
+2. **Switch to host network mode**: If the above still doesn't work, add `network_mode: host` under the `server` service and remove the `ports` mapping. When using host mode, `ports` is ineffective; **the port is specified by `--port` in `command`**. If the host's default port is occupied, modify to another port (e.g., set `API_PORT=8080` in `.env`), and access `http://localhost:8080`.
 
-> 📌 相关 Issue: [#372](https://github.com/ZhuLinsen/daily_stock_analysis/issues/372)
+> Related Issue: [#372](https://github.com/ZhuLinsen/daily_stock_analysis/issues/372)
 
 ---
 
-## 🔧 其他问题
+## Other Issues
 
-### Q15: 如何只运行大盘复盘，不分析个股？
+### Q15: How to run only market review without analyzing individual stocks?
 
-**方法**：
+**Method**:
 ```bash
-# 本地运行
+# Local run
 python main.py --market-only
 
 # GitHub Actions
-# 手动触发时选择 mode: market-only
+# Select mode: market-only when manually triggering
 ```
 
 ---
 
-### Q16: 分析结果中买入/观望/卖出数量统计不对？
+### Q16: Buy/Hold/Sell count statistics are incorrect in analysis results?
 
-**原因**：早期版本使用正则匹配统计，可能与实际建议不一致。
+**Cause**: Earlier versions used regex matching for statistics, which may not match actual recommendations.
 
-**解决方案**：已在最新版本中修复，AI 模型现在会直接输出 `decision_type` 字段用于准确统计。
-
----
-
-## 💬 还有问题？
-
-如果以上内容没有解决你的问题，欢迎：
-1. 查看 [完整配置指南](full-guide.md)
-2. 搜索或提交 [GitHub Issue](https://github.com/ZhuLinsen/daily_stock_analysis/issues)
-3. 查看 [更新日志](CHANGELOG.md) 了解最新修复
+**Solution**: Fixed in the latest version, the AI model now directly outputs a `decision_type` field for accurate statistics.
 
 ---
 
-*最后更新：2026-02-23*
+## Still Have Questions?
+
+If the above content didn't solve your problem, feel free to:
+1. Check the [Complete Configuration Guide](full-guide.md)
+2. Search or submit a [GitHub Issue](https://github.com/ZhuLinsen/daily_stock_analysis/issues)
+3. Check the [Changelog](CHANGELOG.md) for the latest fixes
+
+---
+
+*Last updated: 2026-02-23*

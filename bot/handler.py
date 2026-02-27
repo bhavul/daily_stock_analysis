@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-Bot Webhook 处理器
+Bot Webhook Handler
 ===================================
 
-处理各平台的 Webhook 回调，分发到命令处理器。
+Handle Webhook callbacks from various platforms and dispatch to command handlers.
 """
 
 import json
@@ -20,30 +20,30 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# 平台实例缓存
+# Platform instance cache
 _platform_instances: Dict[str, 'BotPlatform'] = {}
 
 
 def get_platform(platform_name: str) -> Optional['BotPlatform']:
     """
-    获取平台适配器实例
-    
-    使用缓存避免重复创建。
-    
+    Get a platform adapter instance
+
+    Uses caching to avoid repeated creation.
+
     Args:
-        platform_name: 平台名称
-        
+        platform_name: Platform name
+
     Returns:
-        平台适配器实例，或 None
+        Platform adapter instance, or None
     """
     if platform_name not in _platform_instances:
         platform_class = ALL_PLATFORMS.get(platform_name)
         if platform_class:
             _platform_instances[platform_name] = platform_class()
         else:
-            logger.warning(f"[BotHandler] 未知平台: {platform_name}")
+            logger.warning(f"[BotHandler] Unknown platform: {platform_name}")
             return None
-    
+
     return _platform_instances[platform_name]
 
 
@@ -54,85 +54,85 @@ def handle_webhook(
     query_params: Optional[Dict[str, list]] = None
 ) -> WebhookResponse:
     """
-    处理 Webhook 请求
-    
-    这是所有平台 Webhook 的统一入口。
-    
+    Handle a Webhook request
+
+    This is the unified entry point for all platform Webhooks.
+
     Args:
-        platform_name: 平台名称 (feishu, dingtalk, wecom, telegram)
-        headers: HTTP 请求头
-        body: 请求体原始字节
-        query_params: URL 查询参数（用于某些平台的验证）
-        
+        platform_name: Platform name (feishu, dingtalk, wecom, telegram)
+        headers: HTTP request headers
+        body: Raw request body bytes
+        query_params: URL query parameters (used for validation on some platforms)
+
     Returns:
-        WebhookResponse 响应对象
+        WebhookResponse response object
     """
-    logger.info(f"[BotHandler] 收到 {platform_name} Webhook 请求")
-    
-    # 检查机器人功能是否启用
+    logger.info(f"[BotHandler] Received {platform_name} Webhook request")
+
+    # Check if bot functionality is enabled
     from src.config import get_config
     config = get_config()
-    
+
     if not getattr(config, 'bot_enabled', True):
-        logger.info("[BotHandler] 机器人功能未启用")
+        logger.info("[BotHandler] Bot functionality is not enabled")
         return WebhookResponse.success()
-    
-    # 获取平台适配器
+
+    # Get platform adapter
     platform = get_platform(platform_name)
     if not platform:
         return WebhookResponse.error(f"Unknown platform: {platform_name}", 400)
-    
-    # 解析 JSON 数据
+
+    # Parse JSON data
     try:
         data = json.loads(body.decode('utf-8')) if body else {}
     except json.JSONDecodeError as e:
-        logger.error(f"[BotHandler] JSON 解析失败: {e}")
+        logger.error(f"[BotHandler] JSON parsing failed: {e}")
         return WebhookResponse.error("Invalid JSON", 400)
-    
-    logger.debug(f"[BotHandler] 请求数据: {json.dumps(data, ensure_ascii=False)[:500]}")
-    
-    # 处理 Webhook
+
+    logger.debug(f"[BotHandler] Request data: {json.dumps(data, ensure_ascii=False)[:500]}")
+
+    # Handle Webhook
     message, challenge_response = platform.handle_webhook(headers, body, data)
-    
-    # 如果是验证请求，直接返回验证响应
+
+    # If it's a verification request, return the verification response directly
     if challenge_response:
-        logger.info(f"[BotHandler] 返回验证响应")
+        logger.info(f"[BotHandler] Returning verification response")
         return challenge_response
-    
-    # 如果没有消息需要处理，返回空响应
+
+    # If there's no message to process, return empty response
     if not message:
-        logger.debug("[BotHandler] 无需处理的消息")
+        logger.debug("[BotHandler] No message to process")
         return WebhookResponse.success()
-    
-    logger.info(f"[BotHandler] 解析到消息: user={message.user_name}, content={message.content[:50]}")
-    
-    # 分发到命令处理器
+
+    logger.info(f"[BotHandler] Parsed message: user={message.user_name}, content={message.content[:50]}")
+
+    # Dispatch to command handler
     dispatcher = get_dispatcher()
     response = dispatcher.dispatch(message)
-    
-    # 格式化响应
+
+    # Format response
     if response.text:
         webhook_response = platform.format_response(response, message)
         return webhook_response
-    
+
     return WebhookResponse.success()
 
 
 def handle_feishu_webhook(headers: Dict[str, str], body: bytes) -> WebhookResponse:
-    """处理飞书 Webhook"""
+    """Handle Feishu Webhook"""
     return handle_webhook('feishu', headers, body)
 
 
 def handle_dingtalk_webhook(headers: Dict[str, str], body: bytes) -> WebhookResponse:
-    """处理钉钉 Webhook"""
+    """Handle DingTalk Webhook"""
     return handle_webhook('dingtalk', headers, body)
 
 
 def handle_wecom_webhook(headers: Dict[str, str], body: bytes) -> WebhookResponse:
-    """处理企业微信 Webhook"""
+    """Handle WeCom Webhook"""
     return handle_webhook('wecom', headers, body)
 
 
 def handle_telegram_webhook(headers: Dict[str, str], body: bytes) -> WebhookResponse:
-    """处理 Telegram Webhook"""
+    """Handle Telegram Webhook"""
     return handle_webhook('telegram', headers, body)

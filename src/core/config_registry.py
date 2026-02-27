@@ -304,7 +304,7 @@ _FIELD_DEFINITIONS: Dict[str, Dict[str, Any]] = {
     },
     "ANTHROPIC_API_KEY": {
         "title": "Anthropic API Key",
-        "description": "Anthropic Claude 服务的 API Key。",
+        "description": "API Key for the Anthropic Claude service.",
         "category": "ai_model",
         "data_type": "string",
         "ui_control": "password",
@@ -318,7 +318,7 @@ _FIELD_DEFINITIONS: Dict[str, Dict[str, Any]] = {
     },
     "ANTHROPIC_MODEL": {
         "title": "Anthropic Model",
-        "description": "Claude 模型名称（如 claude-3-5-sonnet-20241022）。",
+        "description": "Claude model name (e.g. claude-3-5-sonnet-20241022).",
         "category": "ai_model",
         "data_type": "string",
         "ui_control": "text",
@@ -332,7 +332,7 @@ _FIELD_DEFINITIONS: Dict[str, Dict[str, Any]] = {
     },
     "ANTHROPIC_TEMPERATURE": {
         "title": "Anthropic Temperature",
-        "description": "温度参数，范围 [0.0, 1.0]。",
+        "description": "Temperature parameter, range [0.0, 1.0].",
         "category": "ai_model",
         "data_type": "number",
         "ui_control": "number",
@@ -346,7 +346,7 @@ _FIELD_DEFINITIONS: Dict[str, Dict[str, Any]] = {
     },
     "ANTHROPIC_MAX_TOKENS": {
         "title": "Anthropic Max Tokens",
-        "description": "Anthropic API 响应最大 token 数（默认 8192）。",
+        "description": "Maximum tokens for Anthropic API responses (default 8192).",
         "category": "ai_model",
         "data_type": "number",
         "ui_control": "number",

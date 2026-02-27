@@ -4,26 +4,26 @@ interface ValidationResult {
   normalized: string;
 }
 
-// 兼容 A/H/美股常见代码格式的基础校验
+// Basic validation compatible with common A-share/H-share/US stock code formats
 export const validateStockCode = (value: string): ValidationResult => {
   const normalized = value.trim().toUpperCase();
 
   if (!normalized) {
-    return { valid: false, message: '请输入股票代码', normalized };
+    return { valid: false, message: 'Please enter a stock code', normalized };
   }
 
   const patterns = [
-    /^\d{6}$/, // A 股 6 位数字
-    /^(SH|SZ)\d{6}$/, // A 股带交易所前缀
-    /^\d{5}$/, // 港股 5 位数字
-    /^[A-Z]{1,6}(\.[A-Z]{1,2})?$/, // 美股常见 Ticker
+    /^\d{6}$/, // A-share 6-digit number
+    /^(SH|SZ)\d{6}$/, // A-share with exchange prefix
+    /^\d{5}$/, // H-share (Hong Kong) 5-digit number
+    /^[A-Z]{1,6}(\.[A-Z]{1,2})?$/, // Common US stock ticker
   ];
 
   const valid = patterns.some((regex) => regex.test(normalized));
 
   return {
     valid,
-    message: valid ? undefined : '股票代码格式不正确',
+    message: valid ? undefined : 'Invalid stock code format',
     normalized,
   };
 };

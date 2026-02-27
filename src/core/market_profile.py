@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-大盘复盘市场区域配置
+Market Review Region Configuration
 
-定义各市场区域的指数、新闻搜索词、Prompt 提示等元数据，
-供 MarketAnalyzer 按 region 切换 A 股/美股复盘行为。
+Defines metadata for each market region including indices, news search terms,
+prompt hints, etc. Used by MarketAnalyzer to switch between A-share/US stock
+market review behavior by region.
 """
 
 from dataclasses import dataclass
@@ -12,18 +13,18 @@ from typing import List
 
 @dataclass
 class MarketProfile:
-    """大盘复盘市场区域配置"""
+    """Market review region configuration"""
 
     region: str  # "cn" | "us"
-    # 用于判断整体走势的指数代码，cn 用上证 000001，us 用标普 SPX
+    # Index code used to determine overall market trend; cn uses SSE 000001, us uses S&P SPX
     mood_index_code: str
-    # 新闻搜索关键词
+    # News search keywords
     news_queries: List[str]
-    # 指数点评 Prompt 提示语
+    # Index commentary prompt hint
     prompt_index_hint: str
-    # 市场概况是否包含涨跌家数、涨停跌停（A 股有，美股无）
+    # Whether market overview includes advance/decline counts, limit up/down (A-share yes, US no)
     has_market_stats: bool
-    # 市场概况是否包含板块涨跌（A 股有，美股暂无）
+    # Whether market overview includes sector rankings (A-share yes, US not yet)
     has_sector_rankings: bool
 
 
@@ -35,7 +36,7 @@ CN_PROFILE = MarketProfile(
         "股市 行情 分析",
         "A股 市场 热点 板块",
     ],
-    prompt_index_hint="分析上证、深证、创业板等各指数走势特点",
+    prompt_index_hint="Analyze the trend characteristics of each index including SSE, SZSE, and ChiNext",
     has_market_stats=True,
     has_sector_rankings=True,
 )
@@ -48,14 +49,14 @@ US_PROFILE = MarketProfile(
         "US stock market",
         "S&P 500 NASDAQ",
     ],
-    prompt_index_hint="分析标普500、纳斯达克、道指等各指数走势特点",
+    prompt_index_hint="Analyze the trend characteristics of each index including S&P 500, NASDAQ, and Dow Jones",
     has_market_stats=False,
     has_sector_rankings=False,
 )
 
 
 def get_profile(region: str) -> MarketProfile:
-    """根据 region 返回对应的 MarketProfile"""
+    """Return the MarketProfile for the given region"""
     if region == "us":
         return US_PROFILE
     return CN_PROFILE

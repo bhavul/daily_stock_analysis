@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-命令处理器模块
+Command Handler Module
 ===================================
 
-包含所有机器人命令的实现。
+Contains implementations for all bot commands.
 """
 
 from bot.commands.base import BotCommand
@@ -16,7 +16,7 @@ from bot.commands.batch import BatchCommand
 from bot.commands.ask import AskCommand
 from bot.commands.chat import ChatCommand
 
-# 所有可用命令（用于自动注册）
+# All available commands (for auto-registration)
 ALL_COMMANDS = [
     HelpCommand,
     StatusCommand,

@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-交易日历模块 (Issue #373)
+Trading Calendar Module (Issue #373)
 ===================================
 
-职责：
-1. 按市场（A股/港股/美股）判断当日是否为交易日
-2. 按市场时区取“今日”日期，避免服务器 UTC 导致日期错误
-3. 支持 per-stock 过滤：只分析当日开市市场的股票
+Responsibilities:
+1. Determine whether today is a trading day by market (A-share/HK/US)
+2. Get "today" date by market timezone to avoid date errors from server UTC
+3. Support per-stock filtering: only analyze stocks in markets open today
 
-依赖：exchange-calendars（可选，不可用时 fail-open）
+Dependency: exchange-calendars (optional, fail-open when unavailable)
 """
 
 import logging

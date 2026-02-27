@@ -1,24 +1,24 @@
-# 桌面端打包说明 (Electron + React UI)
+# Desktop Packaging Guide (Electron + React UI)
 
-本项目可打包为桌面应用，使用 Electron 作为桌面壳，`apps/dsa-web` 的 React UI 作为界面。
+This project can be packaged as a desktop application, using Electron as the desktop shell and the React UI from `apps/dsa-web` as the interface.
 
-## 架构说明
+## Architecture Overview
 
-- React UI（Vite 构建）由本地 FastAPI 服务托管
-- Electron 启动时自动拉起后端服务，等待 `/api/health` 就绪后加载 UI
-- 用户配置文件 `.env` 和数据库放在 exe 同级目录（便携模式）
+- React UI (Vite build) is served by the local FastAPI service
+- Electron automatically starts the backend service on launch, waits for `/api/health` to be ready, then loads the UI
+- User configuration file `.env` and database are stored in the same directory as the exe (portable mode)
 
-## 本地开发
+## Local Development
 
-一键启动（开发模式）：
+One-click start (development mode):
 
 ```bash
 powershell -ExecutionPolicy Bypass -File scripts\run-desktop.ps1
 ```
 
-或手动执行：
+Or run manually:
 
-1) 构建 React UI（输出到 `static/`）
+1) Build React UI (output to `static/`)
 
 ```bash
 cd apps/dsa-web
@@ -26,7 +26,7 @@ npm install
 npm run build
 ```
 
-2) 启动 Electron 应用（自动拉起后端）
+2) Start Electron app (automatically starts backend)
 
 ```bash
 cd apps/dsa-desktop
@@ -34,52 +34,52 @@ npm install
 npm run dev
 ```
 
-首次运行时会自动从 `.env.example` 复制生成 `.env`。
+On first run, `.env` is automatically copied from `.env.example`.
 
-## 打包 (Windows)
+## Packaging (Windows)
 
-### 前置条件
+### Prerequisites
 
 - Node.js 18+
 - Python 3.10+
-- 开启 Windows 开发者模式（electron-builder 需要创建符号链接）
-  - 设置 -> 隐私和安全性 -> 开发者选项 -> 开发者模式
+- Enable Windows Developer Mode (electron-builder requires creating symbolic links)
+  - Settings -> Privacy & Security -> Developer Options -> Developer Mode
 
-### 一键打包
+### One-Click Package
 
 ```bash
 powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 ```
 
-该脚本会依次执行：
-1. 构建 React UI
-2. 安装 Python 依赖
-3. PyInstaller 打包后端
-4. electron-builder 打包桌面应用
+This script executes the following steps sequentially:
+1. Build React UI
+2. Install Python dependencies
+3. PyInstaller packages the backend
+4. electron-builder packages the desktop application
 
-## GitHub CI 自动打包并发布 Release
+## GitHub CI Auto-Package and Release
 
-仓库已支持通过 GitHub Actions 自动构建桌面端并上传到 GitHub Releases：
+The repository supports automatic desktop builds and uploads to GitHub Releases via GitHub Actions:
 
-- 工作流：`.github/workflows/desktop-release.yml`
-- 触发方式：
-  - 推送语义化 tag（如 `v3.2.12`）后自动触发
-  - 在 Actions 页面手动触发并指定 `release_tag`
-- 产物：
-  - Windows 安装包：`daily-stock-analysis-windows-installer-<tag>.exe`
-  - Windows 免安装包：`daily-stock-analysis-windows-noinstall-<tag>.zip`
-  - macOS Intel：`daily-stock-analysis-macos-x64-<tag>.dmg`
-  - macOS Apple Silicon：`daily-stock-analysis-macos-arm64-<tag>.dmg`
+- Workflow: `.github/workflows/desktop-release.yml`
+- Triggers:
+  - Auto-triggered when pushing semantic tags (e.g., `v3.2.12`)
+  - Manually triggered from the Actions page with a specified `release_tag`
+- Artifacts:
+  - Windows installer: `daily-stock-analysis-windows-installer-<tag>.exe`
+  - Windows portable: `daily-stock-analysis-windows-noinstall-<tag>.zip`
+  - macOS Intel: `daily-stock-analysis-macos-x64-<tag>.dmg`
+  - macOS Apple Silicon: `daily-stock-analysis-macos-arm64-<tag>.dmg`
 
-建议发布流程：
+Recommended release process:
 
-1. 合并代码到 `main`
-2. 由自动打 tag 工作流生成版本（或手动创建 tag）
-3. `desktop-release` 工作流自动构建并把两个平台安装包附加到对应 GitHub Release
+1. Merge code to `main`
+2. Let the auto-tag workflow generate the version (or manually create a tag)
+3. The `desktop-release` workflow automatically builds and attaches both platform installers to the corresponding GitHub Release
 
-### 分步打包
+### Step-by-Step Packaging
 
-1) 构建 React UI
+1) Build React UI
 
 ```bash
 cd apps/dsa-web
@@ -87,7 +87,7 @@ npm install
 npm run build
 ```
 
-2) 打包 Python 后端
+2) Package Python backend
 
 ```bash
 pip install pyinstaller
@@ -95,14 +95,14 @@ pip install -r requirements.txt
 python -m PyInstaller --name stock_analysis --onefile --noconsole --add-data "static;static" --hidden-import=multipart --hidden-import=multipart.multipart main.py
 ```
 
-将生成的 exe 复制到 `dist/backend/`：
+Copy the generated exe to `dist/backend/`:
 
 ```bash
 mkdir dist\backend
 copy dist\stock_analysis.exe dist\backend\stock_analysis.exe
 ```
 
-3) 打包 Electron 桌面应用
+3) Package Electron desktop application
 
 ```bash
 cd apps/dsa-desktop
@@ -110,55 +110,55 @@ npm install
 npm run build
 ```
 
-打包产物位于 `apps/dsa-desktop/dist/`。
+Packaged output is located in `apps/dsa-desktop/dist/`.
 
-## 目录结构
+## Directory Structure
 
-打包后用户拿到的目录结构（便携模式）：
+Directory structure after packaging (portable mode):
 
 ```
 win-unpacked/
-  Daily Stock Analysis.exe    <- 双击启动
-  .env                        <- 用户配置文件（首次启动自动生成）
+  Daily Stock Analysis.exe    <- Double-click to start
+  .env                        <- User configuration file (auto-generated on first launch)
   data/
-    stock_analysis.db         <- 数据库
+    stock_analysis.db         <- Database
   logs/
-    desktop.log               <- 运行日志
+    desktop.log               <- Runtime logs
   resources/
-    .env.example              <- 配置模板
+    .env.example              <- Configuration template
     backend/
-      stock_analysis.exe      <- 后端服务
+      stock_analysis.exe      <- Backend service
 ```
 
-## 配置文件说明
+## Configuration File Notes
 
-- `.env` 放在 exe 同目录下
-- 首次启动时自动从 `.env.example` 复制生成
-- 用户需要编辑 `.env` 配置以下内容：
-  - `GEMINI_API_KEY` 或 `OPENAI_API_KEY`：AI 分析必需
-  - `STOCK_LIST`：自选股列表（逗号分隔）
-  - 其他可选配置参考 `.env.example`
+- `.env` is placed in the same directory as the exe
+- Automatically copied from `.env.example` on first launch
+- Users need to edit `.env` to configure:
+  - `GEMINI_API_KEY` or `OPENAI_API_KEY`: Required for AI analysis
+  - `STOCK_LIST`: Watchlist (comma-separated)
+  - Other optional configurations, refer to `.env.example`
 
-## 常见问题
+## FAQ
 
-### 启动后一直显示 "Preparing backend..."
+### Shows "Preparing backend..." indefinitely after launch
 
-1. 检查 `logs/desktop.log` 查看错误信息
-2. 确认 `.env` 文件存在且配置正确
-3. 确认端口 8000-8100 未被占用
+1. Check `logs/desktop.log` for error messages
+2. Confirm `.env` file exists and is configured correctly
+3. Confirm ports 8000-8100 are not in use
 
-### 后端启动报 ModuleNotFoundError
+### Backend startup reports ModuleNotFoundError
 
-PyInstaller 打包时缺少模块，需要在 `scripts/build-backend.ps1` 中增加 `--hidden-import`。
+PyInstaller missed a module during packaging; add `--hidden-import` in `scripts/build-backend.ps1`.
 
-### UI 加载空白
+### UI loads blank
 
-确认 `static/index.html` 存在，如不存在需重新构建 React UI。
+Confirm `static/index.html` exists; if not, rebuild the React UI.
 
-## 分发给用户
+## Distribution to Users
 
-将 `apps/dsa-desktop/dist/win-unpacked/` 整个文件夹打包发给用户即可。用户只需：
+Package the entire `apps/dsa-desktop/dist/win-unpacked/` folder and send it to users. Users only need to:
 
-1. 解压文件夹
-2. 编辑 `.env` 配置 API Key 和股票列表
-3. 双击 `Daily Stock Analysis.exe` 启动
+1. Extract the folder
+2. Edit `.env` to configure API Key and stock list
+3. Double-click `Daily Stock Analysis.exe` to start

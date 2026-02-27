@@ -201,7 +201,7 @@ export function useSystemConfig() {
       applyServerPayload(config.items, config.configVersion, config.maskToken);
       setToast(null);
     } catch (error: unknown) {
-      setLoadError(getReadableError(error, '加载系统配置失败'));
+      setLoadError(getReadableError(error, 'Failed to load system configuration'));
       setRetryAction('load');
     } finally {
       setIsLoading(false);
@@ -244,8 +244,8 @@ export function useSystemConfig() {
 
   const save = useCallback(async (): Promise<SaveResult> => {
     if (!hasDirty) {
-      setToast({ type: 'success', message: '当前没有可保存的修改。' });
-      return { success: true, message: '当前没有可保存的修改' };
+      setToast({ type: 'success', message: 'No pending changes to save.' });
+      return { success: true, message: 'No pending changes to save' };
     }
 
     setIsSaving(true);
@@ -259,11 +259,11 @@ export function useSystemConfig() {
       setValidationIssues(validateResult.issues || []);
 
       if (!validateResult.valid) {
-        setSaveError('配置校验未通过，请先修正表单错误。');
+        setSaveError('Configuration validation failed. Please fix the form errors first.');
         setRetryAction('save');
         return {
           success: false,
-          message: '配置校验未通过',
+          message: 'Configuration validation failed',
           issues: validateResult.issues,
         };
       }
@@ -279,23 +279,23 @@ export function useSystemConfig() {
       applyServerPayload(refreshed.items, refreshed.configVersion, refreshed.maskToken);
 
       const warningText = updateResult.warnings?.length
-        ? `；警告：${updateResult.warnings.join('；')}`
+        ? `; Warnings: ${updateResult.warnings.join('; ')}`
         : '';
-      setToast({ type: 'success', message: `配置已更新${warningText}` });
+      setToast({ type: 'success', message: `Configuration updated${warningText}` });
       return { success: true };
     } catch (error: unknown) {
       if (error instanceof SystemConfigValidationError) {
         setValidationIssues(error.issues);
-        setSaveError(error.message || '配置校验失败');
+        setSaveError(error.message || 'Configuration validation failed');
       } else if (error instanceof SystemConfigConflictError) {
-        setSaveError(`${error.message}，请先重新加载配置。`);
+        setSaveError(`${error.message}. Please reload the configuration first.`);
       } else {
-        setSaveError(getReadableError(error, '保存配置失败'));
+        setSaveError(getReadableError(error, 'Failed to save configuration'));
       }
 
-      setToast({ type: 'error', message: '配置保存失败。' });
+      setToast({ type: 'error', message: 'Failed to save configuration.' });
       setRetryAction('save');
-      return { success: false, message: '保存失败' };
+      return { success: false, message: 'Save failed' };
     } finally {
       setIsSaving(false);
     }

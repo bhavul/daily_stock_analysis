@@ -28,12 +28,12 @@ function extractLoginError(err: unknown): string {
       : null;
   if (axiosErr) {
     if (axiosErr.response?.status === 429) {
-      return '尝试次数过多，请稍后再试';
+      return 'Too many attempts, please try again later';
     }
     const serverMsg = axiosErr.response?.data?.message;
-    return serverMsg || '密码错误';
+    return serverMsg || 'Incorrect password';
   }
-  return '登录失败';
+  return 'Login failed';
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           err && typeof err === 'object' && 'response' in err
             ? (err as { response?: { data?: { message?: string } } })
             : null;
-        const msg = axiosErr?.response?.data?.message || '修改失败';
+        const msg = axiosErr?.response?.data?.message || 'Change failed';
         return { success: false, error: msg };
       }
     },

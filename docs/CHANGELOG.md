@@ -1,760 +1,760 @@
 # Changelog
 
-所有重要更改都会记录在此文件中。
+All notable changes will be documented in this file.
 
-格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，
-版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### 新增（#minor）
-- 🚀 **桌面端 CI 自动发布到 GitHub Releases**
-  - 新增 `.github/workflows/desktop-release.yml`
-  - 支持 Windows 安装包（exe）+ 免安装包（zip）与 macOS x64/arm64 DMG 并行构建
-  - 支持 tag 触发自动发布，以及手动指定 `release_tag` 发布
-- 📈 **盘中实时技术面**（Issue #234）
-  - 技术面数据（MA5/MA10/MA20、多头排列）使用盘中实时价格计算，而非昨日收盘
-  - 盘中分析时，将实时价作为虚拟 K 线追加到历史序列，重算均线与趋势判断
-  - 报告「今日行情」与「均线系统」与当前价格一致，多头排列判断不再滞后
-  - 配置项：`ENABLE_REALTIME_TECHNICAL_INDICATORS`（默认 `true`）；设为 `false` 可回退为昨日收盘逻辑
-  - 非交易日或 `enable_realtime_quote` 关闭时保持原有行为
-- 📢 **PushPlus 群组推送**：新增 `PUSHPLUS_TOPIC` 配置项，支持一对多群组推送，配置群组编码后消息推送给群组所有订阅用户
-- 📢 **Discord 分段发送**：新增 `DISCORD_MAX_WORDS` 配置项，支持将长文字按段落或字数只能分割后，分段发送。
-- 📅 **交易日判断**（Issue #373）
-  - 默认非交易日不执行分析，按 A 股 / 港股 / 美股各自交易日历区分
-  - 混合持仓时，每只股票只在其市场开市日分析，休市股票当日跳过
-  - 全部相关市场休市时，整体跳过执行（不启动 pipeline、不发推送）
-  - 依赖 `exchange-calendars`（A 股 XSHG、港股 XHKG、美股 XNYS）
-  - 配置项：`TRADING_DAY_CHECK_ENABLED`（默认 `true`）
-  - 覆盖方式：`--force-run` 或 `TRADING_DAY_CHECK_ENABLED=false`
-- 🤖 **Agent 策略问股**（全链路，#367）
-  - **API**：新增 `/api/v1/agent/strategies`（获取策略列表）与 `/api/v1/agent/chat/stream`（SSE 流式对话）
-  - **核心**：`src/agent/`（AgentExecutor ReAct 循环、LLMToolAdapter 多厂商适配、ConversationManager 会话持久化、ToolRegistry 工具注册）
-  - **内置策略**：11 种 YAML 策略（多头趋势、均线金叉、量价突破、缩量回踩、缠论、波浪理论、情绪周期、箱体震荡、龙头策略、一阳三阴、底部放量）
-  - **Web**：`/chat` 页面支持策略选择、流式进度反馈、多轮追问、从历史报告跳转追问
-  - **Bot**：`/ask <code> [strategy]` 命令触发策略分析，`/chat` 命令进入多轮对话
-  - **流水线接入**：`AGENT_MODE=true` 时 pipeline 自动路由至 Agent 分析分支，向下兼容
-  - **配置项**：`AGENT_MODE`、`AGENT_MAX_STEPS`、`AGENT_STRATEGY_DIR`
-  - **兼容性**：`AGENT_MODE` 默认 false，不影响现有非 Agent 模式；回滚只需将 `AGENT_MODE` 设为 false
-- 💬 **聊天历史持久化**（Issue #400）
-  - `/chat` 页面支持会话历史记录，刷新或重新进入页面后可恢复之前的对话
-  - 侧边栏展示历史会话列表，支持切换、新建和删除会话（含二次确认）
-  - 后端新增 3 个 REST API：会话列表、会话消息查询、会话删除
-  - 基于已有 `conversation_messages` 表聚合，无需数据库迁移
-  - `session_id` 通过 localStorage 持久化，跨页面刷新保持会话连续性
-- ⚙️ **Agent 工具链能力增强**
-  - 扩展 `analysis_tools` 与 `data_tools`，优化策略问股的工具调用链路与分析覆盖
-- 📡 **LiteLLM Proxy 接入**
-  - 支持通过 LiteLLM Proxy 统一路由 Gemini、DeepSeek、Claude 等模型，自动处理 Reasoning 模型透传
-  - 新增 `docs/LITELLM_PROXY_SETUP.md` 接入指南、`litellm_config.yaml.example` 示例配置
-  - `.env` 方案五：`OPENAI_BASE_URL` + `OPENAI_API_KEY` + `OPENAI_MODEL` 指向 Proxy
-  - OpenAI 兼容 API Key 长度校验放宽为 `>= 8`，支持 LiteLLM 本地开发常用短 Key
+### Added (#minor)
+- **Desktop CI auto-publish to GitHub Releases**
+  - Added `.github/workflows/desktop-release.yml`
+  - Supports Windows installer (exe) + portable (zip) and macOS x64/arm64 DMG parallel builds
+  - Supports tag-triggered auto-release and manual `release_tag` release
+- **Intraday real-time technical indicators** (Issue #234)
+  - Technical indicator data (MA5/MA10/MA20, bullish alignment) uses intraday real-time prices instead of yesterday's close
+  - During intraday analysis, the real-time price is appended as a virtual candlestick to the historical series to recalculate moving averages and trend judgments
+  - Report "Today's Market" and "Moving Average System" are consistent with the current price; bullish alignment judgment no longer lags
+  - Config option: `ENABLE_REALTIME_TECHNICAL_INDICATORS` (default `true`); set to `false` to revert to yesterday's close logic
+  - Non-trading days or when `enable_realtime_quote` is off, original behavior is preserved
+- **PushPlus group push**: Added `PUSHPLUS_TOPIC` config option, supports one-to-many group push; after configuring the group code, messages are pushed to all group subscribers
+- **Discord segmented sending**: Added `DISCORD_MAX_WORDS` config option, supports intelligently splitting long text by paragraphs or word count for segmented sending.
+- **Trading day check** (Issue #373)
+  - By default, analysis is not executed on non-trading days, differentiated by A-share / HK stock / US stock trading calendars
+  - With mixed holdings, each stock is only analyzed on its market's trading day; stocks on market holidays are skipped that day
+  - When all related markets are closed, the entire execution is skipped (no pipeline startup, no push notifications)
+  - Depends on `exchange-calendars` (A-shares XSHG, HK stocks XHKG, US stocks XNYS)
+  - Config option: `TRADING_DAY_CHECK_ENABLED` (default `true`)
+  - Override: `--force-run` or `TRADING_DAY_CHECK_ENABLED=false`
+- **Agent Strategy Chat** (Full pipeline, #367)
+  - **API**: Added `/api/v1/agent/strategies` (get strategy list) and `/api/v1/agent/chat/stream` (SSE streaming conversation)
+  - **Core**: `src/agent/` (AgentExecutor ReAct loop, LLMToolAdapter multi-vendor adaptation, ConversationManager session persistence, ToolRegistry tool registration)
+  - **Built-in strategies**: 11 YAML strategies (bullish trend, MA golden cross, volume-price breakout, low-volume pullback, Chan Theory, Elliott Wave, sentiment cycle, range-bound box, leading stock strategy, one-yang-three-yin, bottom volume surge)
+  - **Web**: `/chat` page supports strategy selection, streaming progress feedback, multi-turn follow-up, and jumping to follow-up from historical reports
+  - **Bot**: `/ask <code> [strategy]` command triggers strategy analysis, `/chat` command enters multi-turn conversation
+  - **Pipeline integration**: When `AGENT_MODE=true`, the pipeline auto-routes to the Agent analysis branch, backward compatible
+  - **Config options**: `AGENT_MODE`, `AGENT_MAX_STEPS`, `AGENT_STRATEGY_DIR`
+  - **Compatibility**: `AGENT_MODE` defaults to false, does not affect existing non-Agent mode; rollback only requires setting `AGENT_MODE` to false
+- **Chat history persistence** (Issue #400)
+  - `/chat` page supports conversation history; refreshing or re-entering the page can restore previous conversations
+  - Sidebar displays historical conversation list, supports switching, creating new, and deleting conversations (with confirmation dialog)
+  - Backend added 3 REST APIs: conversation list, conversation message query, conversation deletion
+  - Based on existing `conversation_messages` table aggregation, no database migration needed
+  - `session_id` persisted via localStorage, maintaining conversation continuity across page refreshes
+- **Agent toolchain capability enhancement**
+  - Extended `analysis_tools` and `data_tools`, optimized strategy chat tool call chains and analysis coverage
+- **LiteLLM Proxy integration**
+  - Supports unified routing of Gemini, DeepSeek, Claude and other models via LiteLLM Proxy, with automatic Reasoning model passthrough
+  - Added `docs/LITELLM_PROXY_SETUP.md` integration guide and `litellm_config.yaml.example` sample configuration
+  - `.env` Option 5: `OPENAI_BASE_URL` + `OPENAI_API_KEY` + `OPENAI_MODEL` pointing to Proxy
+  - OpenAI-compatible API Key length validation relaxed to `>= 8`, supporting LiteLLM's common short Keys for local development
 
-### 修复（#patch）
-- 🐛 **修复桌面端打包后 FastAPI 缺少 `python-multipart`**
-  - 现象：桌面客户端启动时报错 `Form data requires "python-multipart" to be installed`
-  - 根因：`python-multipart` 由 FastAPI 在运行时检查，且 Windows 打包脚本中 `pip` 与 `pyinstaller` 可能来自不同 Python 环境，导致 `multipart` 未被收录
-  - 修复：为后端打包流程补充 `multipart` / `multipart.multipart` 隐式导入，并统一改为 `python -m PyInstaller`（Windows / macOS 打包脚本）
-  - 兼容性：无破坏性变更，仅影响桌面端打包产物
-- 🐛 **Agent 策略渲染遗漏 framework 分类**（Issue #403）
-  - 根因：`get_skill_instructions()` 仅遍历 `trend/pattern/reversal` 三个分类，`category: framework` 的 4 个策略（箱体震荡、缠论、波浪理论、情绪周期）被静默丢弃
-  - 修复：补充 `framework` 分类，并增加动态回退机制，确保未来自定义分类不会遗漏
-  - 文档：`.env.example` 补充 `AGENT_SKILLS=all` 写法，`README.md` 配置表新增 `AGENT_SKILLS`
-  - Docker：Dockerfile 补充 `COPY strategies/`，docker-compose.yml 挂载 `strategies/` 目录（此前容器内策略目录缺失，导致所有策略均无法加载）
-- 🐛 **支持 DeepSeek 思考模式**（Issue #379）
-  - 根因：Agent 模式（tool calls）下使用 DeepSeek 思考模式时，未在 assistant 消息中回传 `reasoning_content`，导致 API 返回 400
-  - 修复：`llm_adapter._call_openai` 解析并透传 `reasoning_content`；`executor` 在 assistant_msg 中写入该字段
-  - 按模型名自动识别：`deepseek-reasoner`、`deepseek-r1`、`qwq` 等自动返回 reasoning_content，不发送 extra_body；`deepseek-chat` 需显式启用，系统自动处理
-  - 兼容性：非 DeepSeek 提供商不受影响；用户无需配置，无破坏性变更
-- 🐛 **Agent Reasoning 400 修复**（Fixes #409）
-  - 根因：Gemini 3、DeepSeek 等 Reasoning 模型在工具调用响应中返回 `thought_signature`，多轮对话未回传导致代理返回 400
-  - 修复：`llm_adapter._call_openai` 解析并透传 `provider_specific_fields.thought_signature`；`executor` 在 assistant_msg 的 tool_calls 中写入该字段
-  - 兼容性：非 Reasoning 模型不受影响；与 LiteLLM Proxy 及其他 OpenAI 兼容代理兼容
-- 🐛 **Agent 模式下报告页「相关资讯」为空**（Issue #396）
-  - 根因：Agent 工具结果仅用于 LLM 上下文，未写入 `news_intel`，前端 `GET /api/v1/history/{query_id}/news` 查询不到数据
-  - 修复：在 `_analyze_with_agent` 中 Agent 运行结束后，调用 `search_stock_news` 并持久化（仅 1 次 API 调用，与 Agent 工具逻辑一致，无额外延迟）
-  - 兼容性：无破坏性变更，Agent 模式下报告页「相关资讯」可正常展示
-- 🐛 **修复 HTTP 非安全上下文下 /chat 页面黑屏**（Issue #377）
-  - `crypto.randomUUID()` 仅在 HTTPS/localhost 安全上下文中可用，通过 `http://IP:port` 访问时页面崩溃黑屏
-  - 新增 `apps/dsa-web/src/utils/uuid.ts`，提供带 fallback 的 `generateUUID()` 工具函数
-  - `ChatPage.tsx` 中的 session ID 生成改为调用 `generateUUID()`，兼容 HTTP 访问场景
-- 🐛 **Docker 网络/DNS 解析失败** (Issue #372)
-  - `docker-compose.yml` 增加 host 模式下 `--port` 与端口映射关系的注释说明
-  - FAQ 新增 Q14.1：Docker 中 DNS 解析失败时的排查步骤（显式 DNS 配置、host 网络模式兜底）
-- 🐛 **Agent 对话 Bug 修复**（#367 review follow-up）
-  - 修复 `bot/commands/ask.py` 中 `list_strategies()` 方法不存在导致策略名称回显失败，改为 `list_skills()` 正确属性访问
-  - 修复 `session_id` 缺省值为 `"default_session"` 导致多用户/多标签页会话串用，改为每次生成 UUID
-  - 修复 LLM 失败时对话消息不落库，下一轮上下文断层；现在成功/失败均写入历史
-  - `asyncio.get_event_loop()` 改为 Python 3.10+ 推荐的 `get_running_loop()`
-  - `storage.py` 中 `session.query()` 改为 SQLAlchemy 2.x 风格 `session.execute(select(...))`
-  - `ChatPage.tsx` 消除所有 `@typescript-eslint/no-explicit-any` 报错，引入 `FollowUpContext`、`ChatStreamPayload` 接口
-  - Agent 进度提示从「第 N 步：AI 正在思考...」改为具体动作描述（如「行情获取」已完成，继续深入分析...）
-- 🐛 **Agent 对话会话存储与默认策略修复**
-  - 修复 `DatabaseManager` 缺失 `session_scope` 导致 `/api/v1/agent/chat` 返回 500 的问题
-  - 修复会话历史读取的数据结构不一致问题，避免多轮对话中断
-  - 新增内置默认多头策略 `bull_trend`，并将默认策略收敛为更适合常规个股分析的组合
-  - Web 端对话页文案调整为“策略对话”，并默认勾选多头相关策略，降低使用门槛
-- 🐛 **Dashboard 嵌套映射与测试硬编码修复**
-  - 修复 Dashboard 端策略结果映射中的嵌套结构解析问题，避免展示异常
-  - 修复测试中的硬编码数据，减少因固定值导致的回归误报
-- 🐛 **yfinance 并行下载股票代码问题修复**
-  - 增加了代码逻辑，根据当前股票代码筛选并提取下载的数据，解决dataframe里出现多个股票的数据，造成后续数据处理出错。
+### Fixed (#patch)
+- **Fixed desktop packaging missing FastAPI `python-multipart`**
+  - Symptom: Desktop client throws `Form data requires "python-multipart" to be installed` on startup
+  - Root cause: `python-multipart` is checked by FastAPI at runtime, and in Windows packaging scripts `pip` and `pyinstaller` may come from different Python environments, causing `multipart` to not be included
+  - Fix: Added `multipart` / `multipart.multipart` implicit imports to the backend packaging process, and unified to use `python -m PyInstaller` (Windows / macOS packaging scripts)
+  - Compatibility: No breaking changes, only affects desktop packaging artifacts
+- **Agent strategy rendering missing framework category** (Issue #403)
+  - Root cause: `get_skill_instructions()` only iterated `trend/pattern/reversal` three categories; 4 strategies with `category: framework` (range-bound box, Chan Theory, Elliott Wave, sentiment cycle) were silently dropped
+  - Fix: Added `framework` category with dynamic fallback mechanism, ensuring future custom categories are not missed
+  - Docs: `.env.example` added `AGENT_SKILLS=all` syntax, `README.md` config table added `AGENT_SKILLS`
+  - Docker: Dockerfile added `COPY strategies/`, docker-compose.yml mounts `strategies/` directory (previously the strategy directory was missing inside the container, causing all strategies to fail to load)
+- **Support for DeepSeek thinking mode** (Issue #379)
+  - Root cause: In Agent mode (tool calls) with DeepSeek thinking mode, `reasoning_content` was not passed back in the assistant message, causing API to return 400
+  - Fix: `llm_adapter._call_openai` parses and passes through `reasoning_content`; `executor` writes this field in assistant_msg
+  - Auto-detection by model name: `deepseek-reasoner`, `deepseek-r1`, `qwq` etc. automatically return reasoning_content without sending extra_body; `deepseek-chat` requires explicit enablement, handled automatically by the system
+  - Compatibility: Non-DeepSeek providers are not affected; no user configuration needed, no breaking changes
+- **Agent Reasoning 400 fix** (Fixes #409)
+  - Root cause: Reasoning models like Gemini 3 and DeepSeek return `thought_signature` in tool call responses; multi-turn conversations not passing this back caused agents to return 400
+  - Fix: `llm_adapter._call_openai` parses and passes through `provider_specific_fields.thought_signature`; `executor` writes this field in assistant_msg's tool_calls
+  - Compatibility: Non-Reasoning models are not affected; compatible with LiteLLM Proxy and other OpenAI-compatible proxies
+- **Agent mode report page "Related News" empty** (Issue #396)
+  - Root cause: Agent tool results were only used for LLM context, not written to `news_intel`; frontend `GET /api/v1/history/{query_id}/news` returned no data
+  - Fix: After Agent run completes in `_analyze_with_agent`, calls `search_stock_news` and persists (only 1 API call, consistent with Agent tool logic, no additional delay)
+  - Compatibility: No breaking changes, report page "Related News" now displays correctly in Agent mode
+- **Fixed /chat page black screen under HTTP insecure context** (Issue #377)
+  - `crypto.randomUUID()` is only available in HTTPS/localhost secure contexts; accessing via `http://IP:port` caused page crash with black screen
+  - Added `apps/dsa-web/src/utils/uuid.ts`, providing `generateUUID()` utility function with fallback
+  - Session ID generation in `ChatPage.tsx` changed to use `generateUUID()`, compatible with HTTP access scenarios
+- **Docker network/DNS resolution failure** (Issue #372)
+  - `docker-compose.yml` added comments explaining the relationship between host mode `--port` and port mapping
+  - FAQ added Q14.1: Troubleshooting steps for DNS resolution failure in Docker (explicit DNS configuration, host network mode as fallback)
+- **Agent conversation bug fixes** (#367 review follow-up)
+  - Fixed `bot/commands/ask.py` where `list_strategies()` method didn't exist, causing strategy name echo failure; changed to `list_skills()` correct property access
+  - Fixed `session_id` default value of `"default_session"` causing multi-user/multi-tab session mixing; now generates UUID each time
+  - Fixed conversation messages not being persisted to database on LLM failure, causing context breakage in next round; now writes to history on both success and failure
+  - `asyncio.get_event_loop()` changed to Python 3.10+ recommended `get_running_loop()`
+  - `storage.py` changed `session.query()` to SQLAlchemy 2.x style `session.execute(select(...))`
+  - `ChatPage.tsx` eliminated all `@typescript-eslint/no-explicit-any` errors, introduced `FollowUpContext`, `ChatStreamPayload` interfaces
+  - Agent progress hints changed from "Step N: AI is thinking..." to specific action descriptions (e.g., "Market data fetch" completed, continuing deeper analysis...)
+- **Agent conversation session storage and default strategy fix**
+  - Fixed `DatabaseManager` missing `session_scope` causing `/api/v1/agent/chat` to return 500
+  - Fixed conversation history reading data structure inconsistency, preventing multi-turn conversation interruption
+  - Added built-in default bullish strategy `bull_trend`, and converged default strategies to a combination more suitable for regular stock analysis
+  - Web-side chat page text adjusted to "Strategy Chat", defaulting to bullish-related strategies checked, lowering the usage barrier
+- **Dashboard nested mapping and test hardcoding fix**
+  - Fixed nested structure parsing issue in Dashboard-side strategy result mapping, preventing display anomalies
+  - Fixed hardcoded data in tests, reducing regression false positives caused by fixed values
+- **yfinance parallel download stock code issue fix**
+  - Added code logic to filter and extract downloaded data based on the current stock code, resolving the issue of multiple stocks' data appearing in the dataframe, causing subsequent data processing errors.
 
-### 测试（#patch）
-- ✅ **Agent 相关测试更新**
-  - 更新策略数量断言（`6 -> 11`），并同步 `test_agent_pipeline`、`test_agent_registry` 的断言逻辑
+### Tests (#patch)
+- **Agent-related test updates**
+  - Updated strategy count assertions (`6 -> 11`), and synced assertion logic for `test_agent_pipeline`, `test_agent_registry`
 
-### 文档（#skip）
-- 📝 **Agent 文档补充**
-  - 更新 `README.md`、`docs/README_EN.md`、`docs/README_CHT.md` 与 changelog，补充策略问股使用说明与测试说明
-- 📝 **LiteLLM Proxy 文档**
-  - 更新 `docs/full-guide.md`、`README.md`、`.env.example`，补充 LiteLLM Proxy 配置说明与冲突警告
+### Documentation (#skip)
+- **Agent documentation supplement**
+  - Updated `README.md`, `docs/README_EN.md`, `docs/README_CHT.md` and changelog, added strategy chat usage and testing instructions
+- **LiteLLM Proxy documentation**
+  - Updated `docs/full-guide.md`, `README.md`, `.env.example`, added LiteLLM Proxy configuration instructions and conflict warnings
 
 ## [3.2.11] - 2026-02-23
 
-### 修复（#patch）
-- 🐛 **StockTrendAnalyzer 从未执行** (Issue #357)
-  - 根因：`get_analysis_context` 仅返回 2 天数据且无 `raw_data`，pipeline 中 `raw_data in context` 始终为 False
-  - 修复：Step 3 直接调用 `get_data_range` 获取 90 日历天（约 60 交易日）历史数据用于趋势分析
-  - 改善：趋势分析失败时用 `logger.warning(..., exc_info=True)` 记录完整 traceback
+### Fixed (#patch)
+- **StockTrendAnalyzer never executed** (Issue #357)
+  - Root cause: `get_analysis_context` only returned 2 days of data with no `raw_data`; `raw_data in context` in pipeline was always False
+  - Fix: Step 3 directly calls `get_data_range` to fetch 90 calendar days (~60 trading days) of historical data for trend analysis
+  - Improvement: When trend analysis fails, logs full traceback with `logger.warning(..., exc_info=True)`
 
 ## [3.2.10] - 2026-02-22
 
-### 新增
-- ⚙️ 支持 `RUN_IMMEDIATELY` 配置项，设为 `true` 时定时任务触发后立即执行一次分析，无需等待首个定时点
+### Added
+- Support for `RUN_IMMEDIATELY` config option; when set to `true`, scheduled task triggers immediately upon startup without waiting for the first scheduled time
 
-### 修复
-- 🐛 修复 Web UI 页面居中问题
-- 🐛 修复 Settings 返回 500 错误
+### Fixed
+- Fixed Web UI page centering issue
+- Fixed Settings returning 500 error
 
 ## [3.2.9] - 2026-02-22
 
-### 修复
-- 🐛 **ETF 分析仅关注指数走势**（Issue #274）
-  - 美股/港股 ETF（如 VOO、QQQ）与 A 股 ETF 不再纳入基金公司层面风险（诉讼、声誉等）
-  - 搜索维度：ETF/指数专用 risk_check、earnings、industry 查询，避免命中基金管理人新闻
-  - AI 提示：指数型标的分析约束，`risk_alerts` 不得出现基金管理人公司经营风险
+### Fixed
+- **ETF analysis should focus only on index trends** (Issue #274)
+  - US/HK ETFs (e.g., VOO, QQQ) and A-share ETFs no longer factor in fund company-level risks (lawsuits, reputation, etc.)
+  - Search dimensions: ETF/index-specific risk_check, earnings, industry queries, avoiding matching fund manager news
+  - AI prompt: Index-type target analysis constraints; `risk_alerts` must not include fund management company operational risks
 
 ## [3.2.8] - 2026-02-21
 
-### 修复
-- 🐛 **BOT 与 WEB UI 股票代码大小写统一**（Issue #355）
-  - BOT `/analyze` 与 WEB UI 触发分析的股票代码统一为大写（如 `aapl` → `AAPL`）
-  - 新增 `canonical_stock_code()`，在 BOT、API、Config、CLI、task_queue 入口处规范化
-  - 历史记录与任务去重逻辑可正确识别同一股票（大小写不再影响）
+### Fixed
+- **BOT and WEB UI stock code case unification** (Issue #355)
+  - BOT `/analyze` and WEB UI triggered analysis stock codes unified to uppercase (e.g., `aapl` -> `AAPL`)
+  - Added `canonical_stock_code()`, normalizing at BOT, API, Config, CLI, task_queue entry points
+  - History records and task deduplication logic can correctly identify the same stock (case no longer matters)
 
 ## [3.2.7] - 2026-02-20
 
-### 新增
-- 🔐 **Web 页面密码验证**（Issue #320, #349）
-  - 支持 `ADMIN_AUTH_ENABLED=true` 启用 Web 登录保护
-  - 首次访问在网页设置初始密码；支持「系统设置 > 修改密码」和 CLI `python -m src.auth reset_password` 重置
+### Added
+- **Web page password authentication** (Issue #320, #349)
+  - Supports `ADMIN_AUTH_ENABLED=true` to enable Web login protection
+  - First visit sets initial password on the web page; supports "System Settings > Change Password" and CLI `python -m src.auth reset_password` for reset
 
 ## [3.2.6] - 2026-02-20
-### ⚠️ 破坏性变更（Breaking Changes）
+### Breaking Changes
 
-- **历史记录 API 变更 (Issue #322)**
-  - 路由变更：`GET /api/v1/history/{query_id}` → `GET /api/v1/history/{record_id}`
-  - 参数变更：`query_id` (字符串) → `record_id` (整数)
-  - 新闻接口变更：`GET /api/v1/history/{query_id}/news` → `GET /api/v1/history/{record_id}/news`
-  - 原因：`query_id` 在批量分析时可能重复，无法唯一标识单条历史记录。改用数据库主键 `id` 确保唯一性
-  - 影响范围：使用旧版历史详情 API 的所有客户端需同步更新
+- **History API changes (Issue #322)**
+  - Route change: `GET /api/v1/history/{query_id}` -> `GET /api/v1/history/{record_id}`
+  - Parameter change: `query_id` (string) -> `record_id` (integer)
+  - News endpoint change: `GET /api/v1/history/{query_id}/news` -> `GET /api/v1/history/{record_id}/news`
+  - Reason: `query_id` could be duplicated during batch analysis, unable to uniquely identify a single history record. Changed to database primary key `id` to ensure uniqueness
+  - Impact scope: All clients using the old history detail API need to update accordingly
 
-### 修复
-- 修复美股（如 ADBE）技术指标矛盾：akshare 美股复权数据异常，统一美股历史数据源为 YFinance（Issue #311）
-- 🐛 **历史记录查询和显示问题 (Issue #322)**
-  - 修复历史记录列表查询中日期不一致问题：使用明天作为 endDate，确保包含今天全天的数据
-  - 修复服务器 UI 报告选择问题：原因是多条记录共享同一 `query_id`，导致总是显示第一条。现改用 `analysis_history.id` 作为唯一标识
-  - 历史详情、新闻接口及前端组件已全面适配 `record_id`
-  - 新增后台轮询（每 30s）与页面可见性变更时静默刷新历史列表，确保 CLI 发起的分析完成后前端能及时同步，使用 `silent` 模式避免触发 loading 状态
-- 🐛 **美股指数实时行情与日线数据** (Issue #273)
-  - 修复 SPX、DJI、IXIC、NDX、VIX、RUT 等美股指数无法获取实时行情的问题
-  - 新增 `us_index_mapping` 模块，将用户输入（如 SPX）映射为 Yahoo Finance 符号（如 ^GSPC）
-  - 美股指数与美股股票日线数据直接路由至 YfinanceFetcher，避免遍历不支持的数据源
-  - 消除重复的美股识别逻辑，统一使用 `is_us_stock_code()` 函数
+### Fixed
+- Fixed US stock (e.g., ADBE) technical indicator contradictions: akshare US stock adjusted data anomalies; unified US stock historical data source to YFinance (Issue #311)
+- **History record query and display issues (Issue #322)**
+  - Fixed date inconsistency in history record list query: uses tomorrow as endDate to ensure today's full day of data is included
+  - Fixed server UI report selection issue: caused by multiple records sharing the same `query_id`, always showing the first one. Now uses `analysis_history.id` as unique identifier
+  - History detail, news endpoints and frontend components fully adapted to `record_id`
+  - Added background polling (every 30s) and silent history list refresh on page visibility changes, ensuring frontend syncs in time after CLI-initiated analysis completes; uses `silent` mode to avoid triggering loading state
+- **US stock index real-time quotes and daily data** (Issue #273)
+  - Fixed inability to get real-time quotes for US stock indices like SPX, DJI, IXIC, NDX, VIX, RUT
+  - Added `us_index_mapping` module, mapping user input (e.g., SPX) to Yahoo Finance symbols (e.g., ^GSPC)
+  - US stock index and stock daily data routed directly to YfinanceFetcher, avoiding traversal of unsupported data sources
+  - Eliminated duplicate US stock identification logic, unified to use `is_us_stock_code()` function
 
-### 优化
-- 🎨 **首页输入栏与 Market Sentiment 布局对齐优化**
-  - 股票代码输入框左缘与历史记录 glass-card 框左对齐
-  - 分析按钮右缘与 Market Sentiment 外框右对齐
-  - Market Sentiment 卡片向下拉伸填满格子，消除与 STRATEGY POINTS 之间的空隙
-  - 窄屏时输入栏填满宽度，响应式对齐保持一致
+### Improvements
+- **Homepage input bar and Market Sentiment layout alignment optimization**
+  - Stock code input box left edge aligned with history record glass-card left edge
+  - Analysis button right edge aligned with Market Sentiment outer frame right edge
+  - Market Sentiment card stretched down to fill the grid, eliminating gap with STRATEGY POINTS
+  - On narrow screens, input bar fills full width, responsive alignment maintained
 
 ## [3.2.5] - 2026-02-19
 
-### 新增
-- 🌍 **大盘复盘可选区域**（Issue #299）
-  - 支持 `MARKET_REVIEW_REGION` 环境变量：`cn`（A股）、`us`（美股）、`both`（两者）
-  - us 模式使用 SPX/纳斯达克/道指/VIX 等指数；both 模式可同时复盘 A 股与美股
-  - 默认 `cn`，保持向后兼容
+### Added
+- **Market review with selectable region** (Issue #299)
+  - Supports `MARKET_REVIEW_REGION` environment variable: `cn` (A-shares), `us` (US stocks), `both` (both)
+  - US mode uses SPX/NASDAQ/Dow Jones/VIX indices; both mode can review A-shares and US stocks simultaneously
+  - Default `cn`, maintains backward compatibility
 
 ## [3.2.4] - 2026-02-18
 
-### 修复
-- 🐛 **统一美股数据源为 YFinance**（Issue #311）
-  - akshare 美股复权数据异常，统一美股历史数据源为 YFinance
-  - 修复 ADBE 等美股股票技术指标矛盾问题
+### Fixed
+- **Unified US stock data source to YFinance** (Issue #311)
+  - akshare US stock adjusted data anomalies; unified US stock historical data source to YFinance
+  - Fixed ADBE and other US stock technical indicator contradiction issues
 
 ## [3.2.3] - 2026-02-18
 
-### 修复
-- 🐛 **标普500实时数据缺失**（Issue #273）
-  - 修复 SPX、DJI、IXIC、NDX、VIX、RUT 等美股指数无法获取实时行情的问题
-  - 新增 `us_index_mapping` 模块，将用户输入（如 SPX）映射为 Yahoo Finance 符号（如 `^GSPC`）
-  - 美股指数与美股股票日线数据直接路由至 YfinanceFetcher，避免遍历不支持的数据源
+### Fixed
+- **S&P 500 real-time data missing** (Issue #273)
+  - Fixed inability to get real-time quotes for US stock indices like SPX, DJI, IXIC, NDX, VIX, RUT
+  - Added `us_index_mapping` module, mapping user input (e.g., SPX) to Yahoo Finance symbols (e.g., `^GSPC`)
+  - US stock index and stock daily data routed directly to YfinanceFetcher, avoiding traversal of unsupported data sources
 
 ## [3.2.2] - 2026-02-16
 
-### 新增
-- 📊 **PE 指标支持**（Issue #296）
-  - AI System Prompt 增加 PE 估值关注
-- 📰 **新闻时效性筛查**（Issue #296）
-  - `NEWS_MAX_AGE_DAYS`：新闻最大时效（天），默认 3，避免使用过时信息
-- 📈 **强势趋势股乖离率放宽**（Issue #296）
-  - `BIAS_THRESHOLD`：乖离率阈值（%），默认 5.0，可配置
-  - 强势趋势股（多头排列且趋势强度 ≥70）自动放宽乖离率到 1.5 倍
+### Added
+- **PE indicator support** (Issue #296)
+  - AI System Prompt added PE valuation focus
+- **News timeliness filtering** (Issue #296)
+  - `NEWS_MAX_AGE_DAYS`: Maximum news age (days), default 3, avoids using outdated information
+- **Relaxed deviation rate for strong trend stocks** (Issue #296)
+  - `BIAS_THRESHOLD`: Deviation rate threshold (%), default 5.0, configurable
+  - Strong trend stocks (bullish alignment with trend strength >= 70) automatically relax deviation rate to 1.5x
 
 ## [3.2.1] - 2026-02-16
 
-### 新增
-- 🔧 **东财接口补丁可配置开关**
-  - 支持 `EFINANCE_PATCH_ENABLED` 环境变量开关东财接口补丁（默认 `true`）
-  - 补丁不可用时可降级关闭，避免影响主流程
+### Added
+- **Eastmoney API patch configurable toggle**
+  - Supports `EFINANCE_PATCH_ENABLED` environment variable to toggle Eastmoney API patch (default `true`)
+  - When patch is unavailable, can be degraded off to avoid affecting the main flow
 
 ## [3.2.0] - 2026-02-15
 
-### 新增
-- 🔒 **CI 门禁统一（P0）**
-  - 新增 `scripts/ci_gate.sh` 作为后端门禁单一入口
-  - 主 CI 改为 `backend-gate`、`docker-build`、`web-gate` 三段式
-  - CI 触发改为所有 PR，避免 Required Checks 因路径过滤缺失而卡住合并
-  - `web-gate` 支持前端路径变更按需触发
-  - 新增 `network-smoke` 工作流承载非阻断网络场景回归
-- 📦 **发布链路收敛（P0）**
-  - `docker-publish` 调整为 tag 主触发，并增加发布前门禁校验
-  - 手动发布增加 `release_tag` 输入与 semver/changelog 强校验
-  - 发布前新增 Docker smoke（关键模块导入）
-- 📝 **PR 模板升级（P0）**
-  - 增加背景、范围、验证命令与结果、回滚方案、Issue 关联等必填项
-- 🤖 **AI 审查覆盖增强（P0）**
-  - `pr-review` 纳入 `.github/workflows/**` 范围
-  - 新增 `AI_REVIEW_STRICT` 开关，可选将 AI 审查失败升级为阻断
+### Added
+- **CI gate unification (P0)**
+  - Added `scripts/ci_gate.sh` as the single backend gate entry point
+  - Main CI changed to three-stage: `backend-gate`, `docker-build`, `web-gate`
+  - CI trigger changed to all PRs, avoiding Required Checks getting stuck due to path filter absence
+  - `web-gate` supports on-demand triggering for frontend path changes
+  - Added `network-smoke` workflow for non-blocking network scenario regression
+- **Release pipeline consolidation (P0)**
+  - `docker-publish` adjusted to tag-primary trigger with pre-release gate checks
+  - Manual release added `release_tag` input with semver/changelog strong validation
+  - Pre-release Docker smoke added (critical module imports)
+- **PR template upgrade (P0)**
+  - Added background, scope, verification commands and results, rollback plan, Issue linking as required fields
+- **AI review coverage enhancement (P0)**
+  - `pr-review` now includes `.github/workflows/**` scope
+  - Added `AI_REVIEW_STRICT` toggle, optionally escalating AI review failure to blocking
 
 ## [3.1.13] - 2026-02-15
 
-### 新增
-- 📊 **仅分析结果摘要**（Issue #262）
-  - 支持 `REPORT_SUMMARY_ONLY` 环境变量，设为 `true` 时只推送汇总，不含个股详情
-  - 默认 `false`，多股时适合快速浏览
+### Added
+- **Analysis result summary only** (Issue #262)
+  - Supports `REPORT_SUMMARY_ONLY` environment variable; when set to `true`, only pushes summary without individual stock details
+  - Default `false`, suitable for quick browsing with multiple stocks
 
 ## [3.1.12] - 2026-02-15
 
-### 新增
-- 📧 **个股与大盘复盘合并推送**（Issue #190）
-  - 支持 `MERGE_EMAIL_NOTIFICATION` 环境变量，设为 `true` 时将个股分析与大盘复盘合并为一次推送
-  - 默认 `false`，减少邮件数量、降低被识别为垃圾邮件的风险
+### Added
+- **Merged individual stock and market review push** (Issue #190)
+  - Supports `MERGE_EMAIL_NOTIFICATION` environment variable; when set to `true`, merges individual stock analysis and market review into a single push
+  - Default `false`, reduces email count and lowers the risk of being flagged as spam
 
 ## [3.1.11] - 2026-02-15
 
-### 新增
-- 🤖 **Anthropic Claude API 支持**（Issue #257）
-  - 支持 `ANTHROPIC_API_KEY`、`ANTHROPIC_MODEL`、`ANTHROPIC_TEMPERATURE`、`ANTHROPIC_MAX_TOKENS`
-  - AI 分析优先级：Gemini > Anthropic > OpenAI
-- 📷 **从图片识别股票代码**（Issue #257）
-  - 上传自选股截图，通过 Vision LLM 自动提取股票代码
-  - API: `POST /api/v1/stocks/extract-from-image`；支持 JPEG/PNG/WebP/GIF，最大 5MB
-  - 支持 `OPENAI_VISION_MODEL` 单独配置图片识别模型
-- ⚙️ **通达信数据源手动配置**（Issue #257）
-  - 支持 `PYTDX_HOST`、`PYTDX_PORT` 或 `PYTDX_SERVERS` 配置自建通达信服务器
+### Added
+- **Anthropic Claude API support** (Issue #257)
+  - Supports `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_TEMPERATURE`, `ANTHROPIC_MAX_TOKENS`
+  - AI analysis priority: Gemini > Anthropic > OpenAI
+- **Extract stock codes from images** (Issue #257)
+  - Upload a watchlist screenshot, automatically extract stock codes via Vision LLM
+  - API: `POST /api/v1/stocks/extract-from-image`; supports JPEG/PNG/WebP/GIF, max 5MB
+  - Supports `OPENAI_VISION_MODEL` for separate image recognition model configuration
+- **TDX data source manual configuration** (Issue #257)
+  - Supports `PYTDX_HOST`, `PYTDX_PORT` or `PYTDX_SERVERS` to configure self-hosted TDX servers
 
 ## [3.1.10] - 2026-02-15
 
-### 新增
-- ⚙️ **立即运行配置**（Issue #332）
-  - 支持 `RUN_IMMEDIATELY` 环境变量，`true` 时定时任务启动后立即执行一次
-- 🐛 修复 Docker 构建问题
+### Added
+- **Run immediately configuration** (Issue #332)
+  - Supports `RUN_IMMEDIATELY` environment variable; when `true`, executes once immediately after scheduled task starts
+- Fixed Docker build issues
 
 ## [3.1.9] - 2026-02-14
 
-### 新增
-- 🔌 **东财接口补丁机制**
-  - 新增 `patch/eastmoney_patch.py` 修复 efinance 上游接口变更
-  - 不影响其他数据源的正常运行
+### Added
+- **Eastmoney API patch mechanism**
+  - Added `patch/eastmoney_patch.py` to fix efinance upstream API changes
+  - Does not affect normal operation of other data sources
 
 ## [3.1.8] - 2026-02-14
 
-### 新增
-- 🔐 **Webhook 证书校验开关**（Issue #265）
-  - 支持 `WEBHOOK_VERIFY_SSL` 环境变量，可关闭 HTTPS 证书校验以支持自签名证书
-  - 默认保持校验，关闭存在 MITM 风险，仅建议在可信内网使用
+### Added
+- **Webhook certificate verification toggle** (Issue #265)
+  - Supports `WEBHOOK_VERIFY_SSL` environment variable; can disable HTTPS certificate verification to support self-signed certificates
+  - Verification enabled by default; disabling poses MITM risk, recommended only for trusted internal networks
 
 ## [3.1.7] - 2026-02-14
 
-### 修复
-- 🐛 修复包导入错误（package import error）
+### Fixed
+- Fixed package import error
 
 ## [3.1.6] - 2026-02-13
 
-### 修复
-- 🐛 修复 `news_intel` 中 `query_id` 不一致问题
+### Fixed
+- Fixed `query_id` inconsistency in `news_intel`
 
 ## [3.1.5] - 2026-02-13
 
-### 新增
-- 📷 **Markdown 转图片通知**（Issue #289）
-  - 支持 `MARKDOWN_TO_IMAGE_CHANNELS` 配置，对 Telegram、企业微信、自定义 Webhook（Discord）、邮件发送图片格式报告
-  - 邮件为内联附件，增强对不支持 HTML 客户端的兼容性
-  - 需安装 `wkhtmltopdf` 和 `imgkit`
+### Added
+- **Markdown to image notifications** (Issue #289)
+  - Supports `MARKDOWN_TO_IMAGE_CHANNELS` config; sends image format reports for Telegram, WeChat Work, custom Webhook (Discord), and email
+  - Email uses inline attachments, enhancing compatibility with clients that don't support HTML
+  - Requires `wkhtmltopdf` and `imgkit` installation
 
 ## [3.1.4] - 2026-02-12
 
-### 新增
-- 📧 **股票分组发往不同邮箱**（Issue #268）
-  - 支持 `STOCK_GROUP_N` + `EMAIL_GROUP_N` 配置，不同股票组报告发送到对应邮箱
-  - 大盘复盘发往所有配置的邮箱
+### Added
+- **Stock groups sent to different emails** (Issue #268)
+  - Supports `STOCK_GROUP_N` + `EMAIL_GROUP_N` config; different stock group reports sent to corresponding email addresses
+  - Market review is sent to all configured emails
 
 ## [3.1.3] - 2026-02-12
 
-### 修复
-- 🐛 修复 Docker 内运行时通过页面修改配置报错 `[Errno 16] Device or resource busy` 的问题
+### Fixed
+- Fixed error `[Errno 16] Device or resource busy` when modifying configuration via page while running in Docker
 
 ## [3.1.2] - 2026-02-11
 
-### 修复
-- 🐛 修复 Docker 一致性问题，解决关键批次处理与通知 Bug
+### Fixed
+- Fixed Docker consistency issues, resolved critical batch processing and notification bugs
 
 ## [3.1.1] - 2026-02-11
 
-### 变更
-- ♻️ `API_HOST` → `WEBUI_HOST`：Docker Compose 配置项统一
+### Changed
+- `API_HOST` -> `WEBUI_HOST`: Docker Compose config item unification
 
 ## [3.1.0] - 2026-02-11
 
-### 新增
-- 📊 **ETF 支持增强与代码规范化**
-  - 统一各数据源 ETF 代码处理逻辑
-  - 新增 `canonical_stock_code()` 统一代码格式，确保数据源路由正确
+### Added
+- **ETF support enhancement and code normalization**
+  - Unified ETF code handling logic across data sources
+  - Added `canonical_stock_code()` for unified code formatting, ensuring correct data source routing
 
 ## [3.0.5] - 2026-02-08
 
-### 修复
-- 🐛 修复信号 emoji 与建议不一致的问题（复合建议如"卖出/观望"未正确映射）
-- 🐛 修复 `*ST` 股票名在微信/Dashboard 中 markdown 转义问题
-- 🐛 修复 `idx.amount` 为 None 时大盘复盘 TypeError
-- 🐛 修复分析 API 返回 `report=None` 及 ReportStrategy 类型不一致问题
-- 🐛 修复 Tushare 返回类型错误（dict → UnifiedRealtimeQuote）及 API 端点指向
+### Fixed
+- Fixed signal emoji and recommendation inconsistency (compound recommendations like "Sell/Hold" not correctly mapped)
+- Fixed `*ST` stock names markdown escaping issue in WeChat/Dashboard
+- Fixed `idx.amount` being None causing market review TypeError
+- Fixed analysis API returning `report=None` and ReportStrategy type inconsistency
+- Fixed Tushare return type error (dict -> UnifiedRealtimeQuote) and API endpoint pointing
 
-### 新增
-- 📊 大盘复盘报告注入结构化数据（涨跌统计、指数表格、板块排名）
-- 🔍 搜索结果 TTL 缓存（500 条上限，FIFO 淘汰）
-- 🔧 Tushare Token 存在时自动注入实时行情优先级
-- 📰 新闻摘要截断长度 50→200 字
+### Added
+- Market review report injected with structured data (rise/fall statistics, index tables, sector rankings)
+- Search result TTL cache (500 entry limit, FIFO eviction)
+- When Tushare Token exists, automatically inject real-time quote priority
+- News summary truncation length 50->200 characters
 
-### 优化
-- ⚡ 补充行情字段请求限制为最多 1 次，减少无效请求
+### Improvements
+- Supplemented quote field request limit to max 1, reducing invalid requests
 
 ## [3.0.4] - 2026-02-07
 
-### 新增
-- 📈 **回测引擎** (PR #269)
-  - 新增基于历史分析记录的回测系统，支持收益率、胜率、最大回撤等指标评估
-  - WebUI 集成回测结果展示
+### Added
+- **Backtesting engine** (PR #269)
+  - Added historical analysis record-based backtesting system, supporting return rate, win rate, max drawdown and other metric evaluation
+  - WebUI integrated backtesting result display
 
 ## [3.0.3] - 2026-02-07
 
-### 修复
-- 🐛 修复狙击点位数据解析错误问题 (PR #271)
+### Fixed
+- Fixed sniper point data parsing error (PR #271)
 
 ## [3.0.2] - 2026-02-06
 
-### 新增
-- ✉️ 可配置邮件发送者名称 (PR #272)
-- 🌐 外国股票支持英文关键词搜索
+### Added
+- Configurable email sender name (PR #272)
+- Foreign stock support for English keyword search
 
 ## [3.0.1] - 2026-02-06
 
-### 修复
-- 🐛 修复 ETF 实时行情获取、市场数据回退、企业微信消息分块问题
-- 🔧 CI 流程简化
+### Fixed
+- Fixed ETF real-time quote retrieval, market data fallback, WeChat Work message chunking issues
+- CI process simplification
 
 ## [3.0.0] - 2026-02-06
 
-### 移除
-- 🗑️ **移除旧版 WebUI**
-  - 删除基于 `http.server.ThreadingHTTPServer` 的旧版 WebUI（`web/` 包）
-  - 旧版 WebUI 的功能已完全被 FastAPI（`api/`）+ React 前端替代
-  - `--webui` / `--webui-only` 命令行参数标记为弃用，自动重定向到 `--serve` / `--serve-only`
-  - `WEBUI_ENABLED` / `WEBUI_HOST` / `WEBUI_PORT` 环境变量保持兼容，自动转发到 FastAPI 服务
-  - `webui.py` 保留为兼容入口，启动时直接调用 FastAPI 后端
-  - Docker Compose 中移除 `webui` 服务定义，统一使用 `server` 服务
+### Removed
+- **Removed legacy WebUI**
+  - Deleted legacy WebUI based on `http.server.ThreadingHTTPServer` (`web/` package)
+  - Legacy WebUI functionality fully replaced by FastAPI (`api/`) + React frontend
+  - `--webui` / `--webui-only` command line arguments marked as deprecated, auto-redirect to `--serve` / `--serve-only`
+  - `WEBUI_ENABLED` / `WEBUI_HOST` / `WEBUI_PORT` environment variables maintained for compatibility, auto-forwarded to FastAPI service
+  - `webui.py` retained as compatibility entry point, directly calls FastAPI backend on startup
+  - Docker Compose removed `webui` service definition, unified to use `server` service
 
-### 变更
-- ♻️ **服务层重构**
-  - 将 `web/services.py` 中的异步任务服务迁移至 `src/services/task_service.py`
-  - Bot 分析命令（`bot/commands/analyze.py`）改为使用 `src.services.task_service`
-  - Docker 环境变量 `WEBUI_HOST`/`WEBUI_PORT` 更名为 `API_HOST`/`API_PORT`（旧名仍兼容）
+### Changed
+- **Service layer refactoring**
+  - Migrated async task service from `web/services.py` to `src/services/task_service.py`
+  - Bot analysis command (`bot/commands/analyze.py`) changed to use `src.services.task_service`
+  - Docker environment variables `WEBUI_HOST`/`WEBUI_PORT` renamed to `API_HOST`/`API_PORT` (old names still compatible)
 
 ## [2.3.0] - 2026-02-01
 
-### 新增
-- 🇺🇸 **增强美股支持** (Issue #153)
-  - 实现基于 Akshare 的美股历史数据获取 (`ak.stock_us_daily()`)
-  - 实现基于 Yfinance 的美股实时行情获取（优先策略）
-  - 增加对不支持数据源（Tushare/Baostock/Pytdx/Efinance）的美股代码过滤和快速降级
+### Added
+- **Enhanced US stock support** (Issue #153)
+  - Implemented US stock historical data retrieval based on Akshare (`ak.stock_us_daily()`)
+  - Implemented US stock real-time quotes based on Yfinance (priority strategy)
+  - Added US stock code filtering and fast degradation for unsupported data sources (Tushare/Baostock/Pytdx/Efinance)
 
-### 修复
-- 🐛 修复 AMD 等美股代码被误识别为 A 股的问题 (Issue #153)
+### Fixed
+- Fixed AMD and other US stock codes being misidentified as A-shares (Issue #153)
 
 ## [2.2.5] - 2026-02-01
 
-### 新增
-- 🤖 **AstrBot 消息推送** (PR #217)
-  - 新增 AstrBot 通知渠道，支持推送到 QQ 和微信
-  - 支持 HMAC SHA256 签名验证，确保通信安全
-  - 通过 `ASTRBOT_URL` 和 `ASTRBOT_TOKEN` 配置
+### Added
+- **AstrBot message push** (PR #217)
+  - Added AstrBot notification channel, supports pushing to QQ and WeChat
+  - Supports HMAC SHA256 signature verification for secure communication
+  - Configured via `ASTRBOT_URL` and `ASTRBOT_TOKEN`
 
 ## [2.2.4] - 2026-02-01
 
-### 新增
-- ⚙️ **可配置数据源优先级** (PR #215)
-  - 支持通过环境变量（如 `YFINANCE_PRIORITY=0`）动态调整数据源优先级
-  - 无需修改代码即可优先使用特定数据源（如 Yahoo Finance）
+### Added
+- **Configurable data source priority** (PR #215)
+  - Supports dynamically adjusting data source priority via environment variables (e.g., `YFINANCE_PRIORITY=0`)
+  - Can prioritize specific data sources (e.g., Yahoo Finance) without code changes
 
 ## [2.2.3] - 2026-01-31
 
-### 修复
-- 📦 更新 requirements.txt，增加 `lxml_html_clean` 依赖以解决兼容性问题
+### Fixed
+- Updated requirements.txt, added `lxml_html_clean` dependency to resolve compatibility issues
 
 ## [2.2.2] - 2026-01-31
 
-### 修复
-- 🐛 修复代理配置区分大小写问题 (fixes #211)
+### Fixed
+- Fixed proxy configuration case sensitivity issue (fixes #211)
 
 ## [2.2.1] - 2026-01-31
 
-### 修复
-- 🐛 **YFinance 兼容性修复** (PR #210, fixes #209)
-  - 修复新版 yfinance 返回 MultiIndex 列名导致的数据解析错误
+### Fixed
+- **YFinance compatibility fix** (PR #210, fixes #209)
+  - Fixed data parsing error caused by new yfinance version returning MultiIndex column names
 
 ## [2.2.0] - 2026-01-31
 
-### 新增
-- 🔄 **多源回退策略增强**
-  - 实现了更健壮的数据获取回退机制 (feat: multi-source fallback strategy)
-  - 优化了数据源故障时的自动切换逻辑
+### Added
+- **Multi-source fallback strategy enhancement**
+  - Implemented more robust data fetching fallback mechanism (feat: multi-source fallback strategy)
+  - Optimized auto-switching logic during data source failures
 
-### 修复
-- 🐛 修复 analyzer 运行后无法通过改 .env 文件的 stock_list 内容调整跟踪的股票
+### Fixed
+- Fixed inability to adjust tracked stocks by modifying .env file's stock_list after analyzer runs
 
 ## [2.1.14] - 2026-01-31
 
-### 文档
-- 📝 更新 README 和优化 auto-tag 规则
+### Documentation
+- Updated README and optimized auto-tag rules
 
 ## [2.1.13] - 2026-01-31
 
-### 修复
-- 🐛 **Tushare 优先级与实时行情** (Fixed #185)
-  - 修复 Tushare 数据源优先级设置问题
-  - 修复 Tushare 实时行情获取功能
+### Fixed
+- **Tushare priority and real-time quotes** (Fixed #185)
+  - Fixed Tushare data source priority setting issue
+  - Fixed Tushare real-time quote retrieval functionality
 
 ## [2.1.12] - 2026-01-30
 
-### 修复
-- 🌐 修复代理配置在某些情况下的区分大小写问题
-- 🌐 修复本地环境禁用代理的逻辑
+### Fixed
+- Fixed proxy configuration case sensitivity issue in some scenarios
+- Fixed logic for disabling proxy in local environments
 
 ## [2.1.11] - 2026-01-30
 
-### 优化
-- 🚀 **飞书消息流优化** (PR #192)
-  - 优化飞书 Stream 模式的消息类型处理
-  - 修改 Stream 消息模式默认为关闭，防止配置错误运行时报错
+### Improvements
+- **Feishu message flow optimization** (PR #192)
+  - Optimized Feishu Stream mode message type handling
+  - Changed Stream message mode default to off, preventing configuration error runtime crashes
 
 ## [2.1.10] - 2026-01-30
 
-### 合并
-- 📦 合并 PR #154 贡献
+### Merged
+- Merged PR #154 contribution
 
 ## [2.1.9] - 2026-01-30
 
-### 新增
-- 💬 **微信文本消息支持** (PR #137)
-  - 新增微信推送的纯文本消息类型支持
-  - 添加 `WECHAT_MSG_TYPE` 配置项
+### Added
+- **WeChat text message support** (PR #137)
+  - Added plain text message type support for WeChat push
+  - Added `WECHAT_MSG_TYPE` config option
 
 ## [2.1.8] - 2026-01-30
 
-### 修复
-- 🐛 修正日志中 API 提供商显示错误 (PR #197)
+### Fixed
+- Fixed API provider display error in logs (PR #197)
 
 ## [2.1.7] - 2026-01-30
 
-### 修复
-- 🌐 禁用本地环境的代理设置，避免网络连接问题
+### Fixed
+- Disabled proxy settings for local environments to avoid network connection issues
 
 ## [2.1.6] - 2026-01-29
 
-### 新增
-- 📡 **Pytdx 数据源 (Priority 2)**
-  - 新增通达信数据源，免费无需注册
-  - 多服务器自动切换
-  - 支持实时行情和历史数据
-- 🏷️ **多源股票名称解析**
-  - DataFetcherManager 新增 `get_stock_name()` 方法
-  - 新增 `batch_get_stock_names()` 批量查询
-  - 自动在多数据源间回退
-  - Tushare 和 Baostock 新增股票名称/列表方法
-- 🔍 **增强搜索回退**
-  - 新增 `search_stock_price_fallback()` 用于数据源全部失败时
-  - 新增搜索维度：市场分析、行业分析
-  - 最大搜索次数从 3 增加到 5
-  - 改进搜索结果格式（每维度 4 条结果）
+### Added
+- **Pytdx data source (Priority 2)**
+  - Added TDX (Tongdaxin) data source, free without registration
+  - Multi-server auto-switching
+  - Supports real-time quotes and historical data
+- **Multi-source stock name resolution**
+  - DataFetcherManager added `get_stock_name()` method
+  - Added `batch_get_stock_names()` for batch queries
+  - Auto-fallback across multiple data sources
+  - Tushare and Baostock added stock name/list methods
+- **Enhanced search fallback**
+  - Added `search_stock_price_fallback()` for when all data sources fail
+  - Added search dimensions: market analysis, industry analysis
+  - Maximum search count increased from 3 to 5
+  - Improved search result format (4 results per dimension)
 
-### 改进
-- 更新搜索查询模板以提高相关性
-- 增强 `format_intel_report()` 输出结构
+### Improvements
+- Updated search query templates to improve relevance
+- Enhanced `format_intel_report()` output structure
 
 ## [2.1.5] - 2026-01-29
 
-### 新增
-- 📡 新增 Pytdx 数据源和多源股票名称解析功能
+### Added
+- Added Pytdx data source and multi-source stock name resolution functionality
 
 ## [2.1.4] - 2026-01-29
 
-### 文档
-- 📝 更新赞助商信息
+### Documentation
+- Updated sponsor information
 
 ## [2.1.3] - 2026-01-28
 
-### 文档
-- 📝 重构 README 布局
-- 🌐 新增繁体中文翻译 (README_CHT.md)
+### Documentation
+- Restructured README layout
+- Added Traditional Chinese translation (README_CHT.md)
 
-### 修复
-- 🐛 修复 WebUI 无法输入美股代码问题
-  - 输入框逻辑改成所有字母都转换成大写
-  - 支持 `.` 的输入（如 `BRK.B`）
+### Fixed
+- Fixed WebUI unable to input US stock codes
+  - Input box logic changed to convert all letters to uppercase
+  - Added support for `.` input (e.g., `BRK.B`)
 
 ## [2.1.2] - 2026-01-27
 
-### 修复
-- 🐛 修复个股分析推送失败和报告路径问题 (fixes #166)
-- 🐛 修改 CR 错误，确保微信消息最大字节配置生效
+### Fixed
+- Fixed individual stock analysis push failure and report path issues (fixes #166)
+- Fixed CR error, ensuring WeChat message maximum byte configuration takes effect
 
 ## [2.1.1] - 2026-01-26
 
-### 新增
-- 🔧 添加 GitHub Actions auto-tag 工作流
-- 📡 添加 yfinance 兜底数据源及数据缺失警告
+### Added
+- Added GitHub Actions auto-tag workflow
+- Added yfinance fallback data source and data missing warnings
 
-### 修复
-- 🐳 修复 docker-compose 路径和文档命令
-- 🐳 Dockerfile 补充 copy src 文件夹 (fixes #145)
+### Fixed
+- Fixed docker-compose paths and documentation commands
+- Dockerfile added copy src folder (fixes #145)
 
 ## [2.1.0] - 2026-01-25
 
-### 新增
-- 🇺🇸 **美股分析支持**
-  - 支持美股代码直接输入（如 `AAPL`, `TSLA`）
-  - 使用 YFinance 作为美股数据源
-- 📈 **MACD 和 RSI 技术指标**
-  - MACD：趋势确认、金叉死叉信号（零轴上金叉⭐、金叉✅、死叉❌）
-  - RSI：超买超卖判断（超卖⭐、强势✅、超买⚠️）
-  - 指标信号纳入综合评分系统
-- 🎮 **Discord 推送支持** (PR #124, #125, #144)
-  - 支持 Discord Webhook 和 Bot API 两种方式
-  - 通过 `DISCORD_WEBHOOK_URL` 或 `DISCORD_BOT_TOKEN` + `DISCORD_CHANNEL_ID` 配置
-- 🤖 **机器人命令交互**
-  - 钉钉机器人支持 `/分析 股票代码` 命令触发分析
-  - 支持 Stream 长连接模式
-- 🌡️ **AI 温度参数可配置** (PR #142)
-  - 支持自定义 AI 模型温度参数
-- 🐳 **Zeabur 部署支持**
-  - 添加 Zeabur 镜像部署工作流
-  - 支持 commit hash 和 latest 双标签
+### Added
+- **US stock analysis support**
+  - Supports direct US stock code input (e.g., `AAPL`, `TSLA`)
+  - Uses YFinance as US stock data source
+- **MACD and RSI technical indicators**
+  - MACD: Trend confirmation, golden cross/death cross signals (golden cross above zero axis, golden cross, death cross)
+  - RSI: Overbought/oversold judgment (oversold, strong, overbought)
+  - Indicator signals incorporated into comprehensive scoring system
+- **Discord push support** (PR #124, #125, #144)
+  - Supports both Discord Webhook and Bot API methods
+  - Configured via `DISCORD_WEBHOOK_URL` or `DISCORD_BOT_TOKEN` + `DISCORD_CHANNEL_ID`
+- **Bot command interaction**
+  - DingTalk bot supports `/analyze stock_code` command to trigger analysis
+  - Supports Stream long-connection mode
+- **AI temperature parameter configurable** (PR #142)
+  - Supports custom AI model temperature parameter
+- **Zeabur deployment support**
+  - Added Zeabur image deployment workflow
+  - Supports commit hash and latest dual tags
 
-### 重构
-- 🏗️ **项目结构优化**
-  - 核心代码移至 `src/` 目录，根目录更清爽
-  - 文档移至 `docs/` 目录
-  - Docker 配置移至 `docker/` 目录
-  - 修复所有 import 路径，保持向后兼容
-- 🔄 **数据源架构升级**
-  - 新增数据源熔断机制，单数据源连续失败自动切换
-  - 实时行情缓存优化，批量预取减少 API 调用
-  - 网络代理智能分流，国内接口自动直连
-- 🤖 Discord 机器人重构为平台适配器架构
+### Refactored
+- **Project structure optimization**
+  - Core code moved to `src/` directory, cleaner root directory
+  - Documentation moved to `docs/` directory
+  - Docker configuration moved to `docker/` directory
+  - Fixed all import paths, maintained backward compatibility
+- **Data source architecture upgrade**
+  - Added data source circuit breaker mechanism, auto-switches on consecutive failures
+  - Real-time quote cache optimization, batch pre-fetch reduces API calls
+  - Network proxy intelligent routing, domestic interfaces auto-connect directly
+- Discord bot refactored to platform adapter architecture
 
-### 修复
-- 🌐 **网络稳定性增强**
-  - 自动检测代理配置，对国内行情接口强制直连
-  - 修复 EfinanceFetcher 偶发的 `ProtocolError`
-  - 增加对底层网络错误的捕获和重试机制
-- 📧 **邮件渲染优化**
-  - 修复邮件中表格不渲染问题 (#134)
-  - 优化邮件排版，更紧凑美观
-- 📢 **企业微信推送修复**
-  - 修复大盘复盘推送不完整问题
-  - 增强消息分割逻辑，支持更多标题格式
-  - 增加分批发送间隔，避免限流丢失
-- 👷 **CI/CD 修复**
-  - 修复 GitHub Actions 中路径引用的错误
+### Fixed
+- **Network stability enhancement**
+  - Auto-detect proxy configuration, force direct connection for domestic market interfaces
+  - Fixed EfinanceFetcher intermittent `ProtocolError`
+  - Added capture and retry mechanism for underlying network errors
+- **Email rendering optimization**
+  - Fixed email table not rendering issue (#134)
+  - Optimized email layout, more compact and elegant
+- **WeChat Work push fix**
+  - Fixed incomplete market review push
+  - Enhanced message splitting logic, supports more header formats
+  - Added batch sending intervals to avoid rate limiting message loss
+- **CI/CD fixes**
+  - Fixed path reference errors in GitHub Actions
 
 ## [2.0.0] - 2026-01-24
 
-### 新增
-- 🇺🇸 **美股分析支持**
-  - 支持美股代码直接输入（如 `AAPL`, `TSLA`）
-  - 使用 YFinance 作为美股数据源
-- 🤖 **机器人命令交互** (PR #113)
-  - 钉钉机器人支持 `/分析 股票代码` 命令触发分析
-  - 支持 Stream 长连接模式
-  - 支持选择精简报告或完整报告
-- 🎮 **Discord 推送支持** (PR #124)
-  - 支持 Discord Webhook 推送
-  - 添加 Discord 环境变量到工作流
+### Added
+- **US stock analysis support**
+  - Supports direct US stock code input (e.g., `AAPL`, `TSLA`)
+  - Uses YFinance as US stock data source
+- **Bot command interaction** (PR #113)
+  - DingTalk bot supports `/analyze stock_code` command to trigger analysis
+  - Supports Stream long-connection mode
+  - Supports choosing brief or full report
+- **Discord push support** (PR #124)
+  - Supports Discord Webhook push
+  - Added Discord environment variables to workflow
 
-### 修复
-- 🐳 修复 WebUI 在 Docker 中绑定 0.0.0.0 (fixed #118)
-- 🔔 修复飞书长连接通知问题
-- 🐛 修复 `analysis_delay` 未定义错误
-- 🔧 启动时 config.py 检测通知渠道，修复已配置自定义渠道情况下仍然提示未配置问题
+### Fixed
+- Fixed WebUI binding to 0.0.0.0 in Docker (fixed #118)
+- Fixed Feishu long-connection notification issues
+- Fixed `analysis_delay` undefined error
+- Startup config.py detects notification channels, fixing false "not configured" prompts when custom channels are already configured
 
-### 改进
-- 🔧 优化 Tushare 优先级判断逻辑，提升封装性
-- 🔧 修复 Tushare 优先级提升后仍排在 Efinance 之后的问题
-- ⚙️ 配置 TUSHARE_TOKEN 时自动提升 Tushare 数据源优先级
-- ⚙️ 实现 4 个用户反馈 issue (#112, #128, #38, #119)
+### Improvements
+- Optimized Tushare priority judgment logic, improved encapsulation
+- Fixed Tushare still ranked after Efinance despite priority boost
+- Auto-boost Tushare data source priority when `TUSHARE_TOKEN` is configured
+- Implemented 4 user feedback issues (#112, #128, #38, #119)
 
 ## [1.6.0] - 2026-01-19
 
-### 新增
-- 🖥️ WebUI 管理界面及 API 支持（PR #72）
-  - 全新 Web 架构：分层设计（Server/Router/Handler/Service）
-  - 核心 API：支持 `/analysis` (触发分析), `/tasks` (查询进度), `/health` (健康检查)
-  - 交互界面：支持页面直接输入代码并触发分析，实时展示进度
-  - 运行模式：新增 `--webui-only` 模式，仅启动 Web 服务
-  - 解决了 [#70](https://github.com/ZhuLinsen/daily_stock_analysis/issues/70) 的核心需求（提供触发分析的接口）
-- ⚙️ GitHub Actions 配置灵活性增强（[#79](https://github.com/ZhuLinsen/daily_stock_analysis/issues/79)）
-  - 支持从 Repository Variables 读取非敏感配置（如 STOCK_LIST, GEMINI_MODEL）
-  - 保持对 Secrets 的向下兼容
+### Added
+- WebUI management interface and API support (PR #72)
+  - New Web architecture: layered design (Server/Router/Handler/Service)
+  - Core APIs: supports `/analysis` (trigger analysis), `/tasks` (query progress), `/health` (health check)
+  - Interactive interface: supports entering stock codes and triggering analysis on the page, real-time progress display
+  - Run mode: added `--webui-only` mode, starts Web service only
+  - Resolved core requirement of [#70](https://github.com/ZhuLinsen/daily_stock_analysis/issues/70) (providing an interface to trigger analysis)
+- GitHub Actions configuration flexibility enhancement ([#79](https://github.com/ZhuLinsen/daily_stock_analysis/issues/79))
+  - Supports reading non-sensitive configuration from Repository Variables (e.g., STOCK_LIST, GEMINI_MODEL)
+  - Maintains backward compatibility with Secrets
 
-### 修复
-- 🐛 修复企业微信/飞书报告截断问题（[#73](https://github.com/ZhuLinsen/daily_stock_analysis/issues/73)）
-  - 移除 notification.py 中不必要的长度硬截断逻辑
-  - 依赖底层自动分片机制处理长消息
-- 🐛 修复 GitHub Workflow 环境变量缺失（[#80](https://github.com/ZhuLinsen/daily_stock_analysis/issues/80)）
-  - 修复 `CUSTOM_WEBHOOK_BEARER_TOKEN` 未正确传递到 Runner 的问题
+### Fixed
+- Fixed WeChat Work/Feishu report truncation issue ([#73](https://github.com/ZhuLinsen/daily_stock_analysis/issues/73))
+  - Removed unnecessary hard truncation logic in notification.py
+  - Relies on underlying auto-chunking mechanism for long messages
+- Fixed GitHub Workflow environment variable missing ([#80](https://github.com/ZhuLinsen/daily_stock_analysis/issues/80))
+  - Fixed `CUSTOM_WEBHOOK_BEARER_TOKEN` not correctly passed to Runner
 
 ## [1.5.0] - 2026-01-17
 
-### 新增
-- 📲 单股推送模式（[#55](https://github.com/ZhuLinsen/daily_stock_analysis/issues/55)）
-  - 每分析完一只股票立即推送，不用等全部分析完
-  - 命令行参数：`--single-notify`
-  - 环境变量：`SINGLE_STOCK_NOTIFY=true`
-- 🔐 自定义 Webhook Bearer Token 认证（[#51](https://github.com/ZhuLinsen/daily_stock_analysis/issues/51)）
-  - 支持需要 Token 认证的 Webhook 端点
-  - 环境变量：`CUSTOM_WEBHOOK_BEARER_TOKEN`
+### Added
+- Single stock push mode ([#55](https://github.com/ZhuLinsen/daily_stock_analysis/issues/55))
+  - Push immediately after each stock analysis, no need to wait for all to complete
+  - Command line argument: `--single-notify`
+  - Environment variable: `SINGLE_STOCK_NOTIFY=true`
+- Custom Webhook Bearer Token authentication ([#51](https://github.com/ZhuLinsen/daily_stock_analysis/issues/51))
+  - Supports Webhook endpoints requiring Token authentication
+  - Environment variable: `CUSTOM_WEBHOOK_BEARER_TOKEN`
 
 ## [1.4.0] - 2026-01-17
 
-### 新增
-- 📱 Pushover 推送支持（PR #26）
-  - 支持 iOS/Android 跨平台推送
-  - 通过 `PUSHOVER_USER_KEY` 和 `PUSHOVER_API_TOKEN` 配置
-- 🔍 博查搜索 API 集成（PR #27）
-  - 中文搜索优化，支持 AI 摘要
-  - 通过 `BOCHA_API_KEYS` 配置
-- 📊 Efinance 数据源支持（PR #59）
-  - 新增 efinance 作为数据源选项
-- 🇭🇰 港股支持（PR #17）
-  - 支持 5 位代码或 HK 前缀（如 `hk00700`、`hk1810`）
+### Added
+- Pushover push support (PR #26)
+  - Supports iOS/Android cross-platform push
+  - Configured via `PUSHOVER_USER_KEY` and `PUSHOVER_API_TOKEN`
+- Bocha Search API integration (PR #27)
+  - Chinese search optimization, supports AI summaries
+  - Configured via `BOCHA_API_KEYS`
+- Efinance data source support (PR #59)
+  - Added efinance as a data source option
+- Hong Kong stock support (PR #17)
+  - Supports 5-digit codes or HK prefix (e.g., `hk00700`, `hk1810`)
 
-### 修复
-- 🔧 飞书 Markdown 渲染优化（PR #34）
-  - 使用交互卡片和格式化器修复渲染问题
-- ♻️ 股票列表热重载（PR #42 修复）
-  - 分析前自动重载 `STOCK_LIST` 配置
-- 🐛 钉钉 Webhook 20KB 限制处理
-  - 长消息自动分块发送，避免被截断
-- 🔄 AkShare API 重试机制增强
-  - 添加失败缓存，避免重复请求失败接口
+### Fixed
+- Feishu Markdown rendering optimization (PR #34)
+  - Used interactive cards and formatters to fix rendering issues
+- Stock list hot reload (PR #42 fix)
+  - Auto-reload `STOCK_LIST` configuration before analysis
+- DingTalk Webhook 20KB limit handling
+  - Long messages automatically chunked to avoid truncation
+- AkShare API retry mechanism enhancement
+  - Added failure cache to avoid repeated requests to failed APIs
 
-### 改进
-- 📝 README 精简优化
-  - 高级配置移至 `docs/full-guide.md`
+### Improvements
+- README simplification optimization
+  - Advanced configuration moved to `docs/full-guide.md`
 
 
 ## [1.3.0] - 2026-01-12
 
-### 新增
-- 🔗 自定义 Webhook 支持
-  - 支持任意 POST JSON 的 Webhook 端点
-  - 自动识别钉钉、Discord、Slack、Bark 等常见服务格式
-  - 支持配置多个 Webhook（逗号分隔）
-  - 通过 `CUSTOM_WEBHOOK_URLS` 环境变量配置
+### Added
+- Custom Webhook support
+  - Supports any POST JSON Webhook endpoint
+  - Auto-identifies common service formats: DingTalk, Discord, Slack, Bark, etc.
+  - Supports configuring multiple Webhooks (comma-separated)
+  - Configured via `CUSTOM_WEBHOOK_URLS` environment variable
 
-### 修复
-- 📝 企业微信长消息分批发送
-  - 解决自选股过多时内容超过 4096 字符限制导致推送失败的问题
-  - 智能按股票分析块分割，每批添加分页标记（如 1/3, 2/3）
-  - 批次间隔 1 秒，避免触发频率限制
+### Fixed
+- WeChat Work long message batch sending
+  - Resolved push failure when watchlist is too large, exceeding 4096 character limit
+  - Smart splitting by stock analysis blocks, each batch with pagination markers (e.g., 1/3, 2/3)
+  - 1-second interval between batches to avoid rate limiting
 
 ## [1.2.0] - 2026-01-11
 
-### 新增
-- 📢 多渠道推送支持
-  - 企业微信 Webhook
-  - 飞书 Webhook（新增）
-  - 邮件 SMTP（新增）
-  - 自动识别渠道类型，配置更简单
+### Added
+- Multi-channel push support
+  - WeChat Work Webhook
+  - Feishu Webhook (new)
+  - Email SMTP (new)
+  - Auto-detects channel type, simpler configuration
 
-### 改进
-- 统一使用 `NOTIFICATION_URL` 配置，兼容旧的 `WECHAT_WEBHOOK_URL`
-- 邮件支持 Markdown 转 HTML 渲染
+### Improvements
+- Unified to use `NOTIFICATION_URL` configuration, compatible with legacy `WECHAT_WEBHOOK_URL`
+- Email supports Markdown to HTML rendering
 
 ## [1.1.0] - 2026-01-11
 
-### 新增
-- 🤖 OpenAI 兼容 API 支持
-  - 支持 DeepSeek、通义千问、Moonshot、智谱 GLM 等
-  - Gemini 和 OpenAI 格式二选一
-  - 自动降级重试机制
+### Added
+- OpenAI-compatible API support
+  - Supports DeepSeek, Qwen (Tongyi Qianwen), Moonshot, GLM (Zhipu), etc.
+  - Choose between Gemini and OpenAI format
+  - Auto-degradation retry mechanism
 
 ## [1.0.0] - 2026-01-10
 
-### 新增
-- 🎯 AI 决策仪表盘分析
-  - 一句话核心结论
-  - 精确买入/止损/目标点位
-  - 检查清单（✅⚠️❌）
-  - 分持仓建议（空仓者 vs 持仓者）
-- 📊 大盘复盘功能
-  - 主要指数行情
-  - 涨跌统计
-  - 板块涨跌榜
-  - AI 生成复盘报告
-- 🔍 多数据源支持
-  - AkShare（主数据源，免费）
+### Added
+- AI decision dashboard analysis
+  - One-sentence core conclusion
+  - Precise buy/stop-loss/target levels
+  - Checklist
+  - Position-specific advice (no position vs. holding position)
+- Market review functionality
+  - Major index quotes
+  - Rise/fall statistics
+  - Sector rise/fall rankings
+  - AI-generated review report
+- Multi-data source support
+  - AkShare (primary data source, free)
   - Tushare Pro
   - Baostock
   - YFinance
-- 📰 新闻搜索服务
+- News search service
   - Tavily API
   - SerpAPI
-- 💬 企业微信机器人推送
-- ⏰ 定时任务调度
-- 🐳 Docker 部署支持
-- 🚀 GitHub Actions 零成本部署
+- WeChat Work bot push
+- Scheduled task scheduling
+- Docker deployment support
+- GitHub Actions zero-cost deployment
 
-### 技术特性
-- Gemini AI 模型（gemini-3-flash-preview）
-- 429 限流自动重试 + 模型切换
-- 请求间延时防封禁
-- 多 API Key 负载均衡
-- SQLite 本地数据存储
+### Technical Features
+- Gemini AI model (gemini-3-flash-preview)
+- 429 rate limit auto-retry + model switching
+- Request delay to prevent banning
+- Multi API Key load balancing
+- SQLite local data storage
 
 ---
 

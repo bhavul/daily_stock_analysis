@@ -128,13 +128,13 @@ class TestAgentResultConversion(unittest.TestCase):
         from src.enums import ReportType
 
         dashboard = {
-            "stock_name": "贵州茅台",
+            "stock_name": "Kweichow Moutai",
             "sentiment_score": 80,
-            "trend_prediction": "看多",
-            "operation_advice": "持有",
+            "trend_prediction": "Bullish",
+            "operation_advice": "Hold",
             "decision_type": "hold",
-            "confidence_level": "高",
-            "dashboard": {"core_conclusion": {"one_sentence": "看好"}},
+            "confidence_level": "High",
+            "dashboard": {"core_conclusion": {"one_sentence": "Bullish outlook"}},
             "analysis_summary": "Testing",
             "key_points": "Strong",
             "risk_warning": "High valuation",
@@ -165,15 +165,15 @@ class TestAgentResultConversion(unittest.TestCase):
         )
 
         result = pipeline._agent_result_to_analysis_result(
-            agent_result, "600519", "贵州茅台", ReportType.SIMPLE, "q123"
+            agent_result, "600519", "Kweichow Moutai", ReportType.SIMPLE, "q123"
         )
 
         self.assertIsNotNone(result)
         self.assertTrue(result.success)
         self.assertEqual(result.code, "600519")
-        self.assertEqual(result.name, "贵州茅台")
+        self.assertEqual(result.name, "Kweichow Moutai")
         self.assertEqual(result.sentiment_score, 80)
-        self.assertEqual(result.trend_prediction, "看多")
+        self.assertEqual(result.trend_prediction, "Bullish")
         self.assertEqual(result.decision_type, "hold")
         self.assertIn("agent:gemini", result.data_sources)
         self.assertIsNotNone(result.dashboard)
@@ -193,7 +193,7 @@ class TestAgentResultConversion(unittest.TestCase):
         )
 
         result = pipeline._agent_result_to_analysis_result(
-            agent_result, "600519", "贵州茅台", ReportType.SIMPLE, "q123"
+            agent_result, "600519", "Kweichow Moutai", ReportType.SIMPLE, "q123"
         )
 
         self.assertIsNotNone(result)
@@ -389,7 +389,7 @@ class TestAgentConstructionChain(unittest.TestCase):
         skill_manager = SkillManager()
         test_skill = Skill(
             name="test_skill",
-            display_name="测试策略",
+            display_name="Test Strategy",
             description="A test skill",
             instructions="Test instructions for analysis.",
             category="trend",
@@ -398,7 +398,7 @@ class TestAgentConstructionChain(unittest.TestCase):
         skill_manager.register(test_skill)
         skill_manager.activate(["test_skill"])
         instructions = skill_manager.get_skill_instructions()
-        self.assertIn("测试策略", instructions)
+        self.assertIn("Test Strategy", instructions)
 
         # Build LLM adapter with mocked config (no real API keys)
         mock_cfg = MagicMock()
@@ -469,9 +469,9 @@ class TestSafeInt(unittest.TestCase):
         self.assertEqual(safe_int("80"), 80)
 
     def test_string_with_unit(self):
-        """LLM may return '80分' instead of 80."""
+        """LLM may return '80 points' instead of 80."""
         safe_int = self._get_safe_int()
-        self.assertEqual(safe_int("80分"), 80)
+        self.assertEqual(safe_int("80\u5206"), 80)
 
     def test_string_with_percent(self):
         safe_int = self._get_safe_int()
@@ -524,9 +524,9 @@ class TestSkillActivation(unittest.TestCase):
 
         manager = SkillManager()
         # Create test skills instead of importing deleted Python modules
-        skill1 = Skill(name="dragon_head", display_name="龙头策略",
+        skill1 = Skill(name="dragon_head", display_name="Dragon Head Strategy",
                        description="test", instructions="test")
-        skill2 = Skill(name="shrink_pullback", display_name="缩量回踩",
+        skill2 = Skill(name="shrink_pullback", display_name="Volume Shrink Pullback",
                        description="test", instructions="test")
         manager.register(skill1)
         manager.register(skill2)
@@ -539,11 +539,11 @@ class TestSkillActivation(unittest.TestCase):
         from src.agent.skills.base import SkillManager, Skill
 
         manager = SkillManager()
-        skill1 = Skill(name="dragon_head", display_name="龙头策略",
+        skill1 = Skill(name="dragon_head", display_name="Dragon Head Strategy",
                        description="test", instructions="test")
-        skill2 = Skill(name="shrink_pullback", display_name="缩量回踩",
+        skill2 = Skill(name="shrink_pullback", display_name="Volume Shrink Pullback",
                        description="test", instructions="test")
-        skill3 = Skill(name="volume_breakout", display_name="放量突破",
+        skill3 = Skill(name="volume_breakout", display_name="Volume Breakout",
                        description="test", instructions="test")
         manager.register(skill1)
         manager.register(skill2)
@@ -598,15 +598,15 @@ class TestSkillActivation(unittest.TestCase):
             from src.enums import ReportType
             pipeline = StockAnalysisPipeline(config=mock_cfg)
 
-            # Dashboard with "80分" instead of 80
+            # Dashboard with "80 points" instead of 80
             agent_result = AgentResult(
                 success=True,
                 content="{}",
                 dashboard={
                     "stock_name": "TestCo",
-                    "sentiment_score": "80分",
-                    "trend_prediction": "看多",
-                    "operation_advice": "买入",
+                    "sentiment_score": "80\u5206",
+                    "trend_prediction": "Bullish",
+                    "operation_advice": "Buy",
                     "decision_type": "buy",
                 },
                 provider="gemini",
